@@ -22,6 +22,7 @@ use CodeIgniter\HTTP\UserAgent;
 use CodeIgniter\Log\Logger;
 use CodeIgniter\Typography\Typography;
 use Encryption\Encryption;
+use Smarty\Smarty;
 
 defined('BASEPATH') or exit('No direct script access allowed');
 
@@ -83,8 +84,6 @@ defined('BASEPATH') or exit('No direct script access allowed');
  * @property Items $items                       Items Class
  * @property Language $language                 Language Class
  * @property Dblogger $dblogger                 Dblogger Class
- * @property Plugin $plugin                     Plugin Class
- * @property Plugins $plugins                   Plugins Class
  * @property Realm $realm                       Realm Class
  * @property Realms $realms                     Realms Class
  * @property Recaptcha $recaptcha               Recaptcha Class

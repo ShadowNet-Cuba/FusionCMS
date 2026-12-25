@@ -1,9 +1,8 @@
 <?php
 
 use App\Config\Services;
-use CodeIgniter\Config\DotEnv;
 use CodeIgniter\Events\Events;
-use CodeIgniter\Exceptions\FrameworkException;
+use App\Config\App;
 
 /**
  * System Initialization File
@@ -19,7 +18,12 @@ use CodeIgniter\Exceptions\FrameworkException;
  * @var    string
  *
  */
-const CI_VERSION = '4.4.3';
+const CI_VERSION = '4.6.4';
+
+$appConfig ??= config(App::class);
+
+// Set default timezone on the server
+date_default_timezone_set($appConfig->appTimezone ?? 'UTC');
 
 //--------------------------------------------------------------------
 // Start the Benchmark
@@ -34,57 +38,13 @@ $benchmark = Services::timer(true);
 $benchmark->start('total_execution');
 $benchmark->start('bootstrap');
 
-/*
- * ------------------------------------------------------
- *  Load any environment-specific settings from .env file
- * ------------------------------------------------------
- */
-if (is_file(APPPATH . 'config/Boot/' . ENVIRONMENT . '.php')) {
-    require_once APPPATH . 'config/Boot/' . ENVIRONMENT . '.php';
-} else {
-    // @codeCoverageIgnoreStart{
-    header('HTTP/1.1 503 Service Unavailable.', true, 503);
-    echo 'The application environment is not set correctly.';
-
-    exit(EXIT_ERROR); // EXIT_ERROR
-    // @codeCoverageIgnoreEnd
-}
-
-/*
- * ------------------------------------------------------
- *  Set custom exception handling
- * ------------------------------------------------------
- */
-Services::exceptions(true)->initialize();
-
-// Run this check for manual installations
-if (! is_file(COMPOSER_PATH)) {
-    $requiredExtensions = [
-        'intl',
-        'json',
-        'mbstring',
-    ];
-
-    $missingExtensions = [];
-
-    foreach ($requiredExtensions as $extension) {
-        if (! extension_loaded($extension)) {
-            $missingExtensions[] = $extension;
-        }
-    }
-
-    if ($missingExtensions !== []) {
-        throw FrameworkException::forMissingExtension(implode(', ', $missingExtensions));
-    }
-}
-
 //--------------------------------------------------------------------
 // CSRF Protection
 //--------------------------------------------------------------------
 
 /*if (config_item('csrf_protection') === true && ! is_cli())
 {
-    $security = \App\Config\Services::security();
+    $security = \Config\Services::security();
 
     $security->CSRFVerify();
 }*/
@@ -95,7 +55,7 @@ if (! is_file(COMPOSER_PATH)) {
 
 $request = is_cli()
     ? Services::clirequest()
-    : Services::request();
+    : Services::request($appConfig);
 $request->setProtocolVersion($_SERVER['SERVER_PROTOCOL']);
 $response = Services::response();
 
@@ -435,10 +395,16 @@ $output = str_replace('{elapsed_time}', $totalTime, $output);
 // Display the Debug Toolbar?
 //--------------------------------------------------------------------
 
-if ($CI->config->item('enable_profiler') === true) {
-    $toolbar = Services::toolbar();
-    $output .= $toolbar->run();
-}
+$toolbar = Services::toolbar();
+$data = $toolbar->run($startTime, $totalTime, $request, $response);
+$script = $toolbar->prepare($data, $request, $response);
+
+$output = preg_replace(
+    '/<head>/',
+    '<head>' . $script,
+    $output,
+    1
+);
 
 $response->setBody($output);
 
@@ -447,6 +413,11 @@ $response->setBody($output);
  * This is what they've been waiting for!
  */
 $response->send();
+
+//--------------------------------------------------------------------
+// Set default locale on the server
+//--------------------------------------------------------------------
+Locale::setDefault($appConfig->defaultLocale ?? 'en');
 
 //--------------------------------------------------------------------
 // Is there a post-system event?

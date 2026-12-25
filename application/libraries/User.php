@@ -75,7 +75,7 @@ class User
      */
     public function setUserDetails(string $username, string $password): int
     {
-        $check = $this->CI->external_account_model->initialize($username);
+        $check = $this->CI->external_account_model->initialize(strtoupper($username));
 
         if (!$check) {
             return 1;
@@ -118,7 +118,6 @@ class User
      */
     public function isStaff(int|bool $id = false): bool
     {
-        $id = $id ? $id : $this->id;
         return ($this->isGm($id) || $this->isDev($id) || $this->isAdmin($id) || $this->isOwner($id));
     }
 
@@ -132,8 +131,7 @@ class User
      */
     public function isGm(int|bool $id = false): bool
     {
-        $id = $id ? $id : $this->id;
-        return hasPermission("view", "gm", $id);
+        return hasPermission("view", "gm", $id ?? $this->id);
     }
 
     /**
@@ -146,8 +144,7 @@ class User
      */
     public function isDev(int|bool $id = false): bool
     {
-        $id = $id ? $id : $this->id;
-        return hasPermission("view", "gm", $id);
+        return hasPermission("view", "gm", $id ?? $this->id);
     }
 
     /**
@@ -160,8 +157,7 @@ class User
      */
     public function isAdmin(int|bool $id = false): bool
     {
-        $id = $id ? $id : $this->id;
-        return hasPermission("view", "admin", $id);
+        return hasPermission("view", "admin", $id ?? $this->id);
     }
 
     /**
@@ -174,8 +170,7 @@ class User
      */
     public function isOwner(int|bool $id = false): bool
     {
-        $id = $id ? $id : $this->id;
-        return hasPermission("view", "admin", $id);
+        return hasPermission("view", "admin", $id ?? $this->id);
     }
 
     /**
@@ -290,10 +285,10 @@ class User
     /**
      * Check if the account is banned or active
      *
-     * @param bool $id
+     * @param bool|int $id
      * @return String
      */
-    public function getAccountStatus(bool $id = false): string
+    public function getAccountStatus(bool|int $id = false): string
     {
         if (!$id) {
             $id = $this->id;
@@ -315,20 +310,20 @@ class User
     /**
      * Get the nickname
      *
-     * @param false|Int $id
+     * @param bool|Int $id
      * @return string|null
      */
-    public function getNickname(false|int $id = false): string | null
+    public function getNickname(bool|int $id = false): string | null
     {
         return $this->CI->internal_user_model->getNickname($id);
     }
 
     /**
      * Get the user's avatar
-     * @param false|Int $id
+     * @param bool|Int $id
      * @return string
      */
-    public function getAvatar(false|int $id = false): string
+    public function getAvatar(bool|int $id = false): string
     {
         return base_url() . basename(APPPATH) . "/images/avatar/". $this->CI->internal_user_model->getAvatar($id);
     }
@@ -336,7 +331,7 @@ class User
     /**
      * Get the user's avatar id
      */
-    public function getAvatarId($id = false)
+    public function getAvatarId(bool|int $id = false): int
     {
         return $this->CI->internal_user_model->getAvatarId($id);
     }
@@ -526,8 +521,14 @@ class User
      */
     public function setTotpSecret(string|null $secret, int $userId = 0): void
     {
-        if ($userId)
-            $this->CI->external_account_model->getConnection()->query('UPDATE '.table('account').' SET ' . $this->CI->config->item('totp_secret_name') . ' = ? WHERE id = ?', [$secret, $userId]);
+        if ($userId) {
+            if ($this->CI->config->item('totp_secret_name') == 'totp_secret' && $secret != null) {
+                $google_obj = new GoogleAuthenticator();
+                $secret = $google_obj->createTotpAes($secret);
+            }
+
+            $this->CI->external_account_model->getConnection()->query('UPDATE ' . table('account') . ' SET ' . $this->CI->config->item('totp_secret_name') . ' = ? WHERE id = ?', [$secret, $userId]);
+        }
 
         Services::session()->set('totp_secret', $secret);
     }
@@ -628,12 +629,12 @@ class User
     }
 
     /**
-	 * Set the avatar id of the user
-	 * @param $newAvatarId
-	 */
-	public function setAvatar($newAvatarId): void
+     * Set the avatar id of the user
+     * @param $newAvatarId
+     */
+    public function setAvatar($newAvatarId): void
     {
-		$this->avatarId = $newAvatarId;
-		$this->CI->internal_user_model->setAvatar($this->id, $newAvatarId);
-	}
+        $this->avatarId = $newAvatarId;
+        $this->CI->internal_user_model->setAvatar($this->id, $newAvatarId);
+    }
 }

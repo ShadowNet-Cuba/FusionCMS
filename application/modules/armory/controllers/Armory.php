@@ -24,12 +24,18 @@ class Armory extends MX_Controller
 
         $this->weapon_sub = lang('weapon_sub', 'wow_tooltip');
         $this->armor_sub = lang('armor_sub', 'wow_tooltip');
-        $this->slots = $this->config->item("slots");
+        $this->slots = lang('slots', 'wow_tooltip');
     }
 
     public function index()
     {
         clientLang("search_too_short", "armory");
+        clientLang("view_character_profile", "armory");
+        clientLang("dt_info", "armory");
+        clientLang("dt_info_empty", "armory");
+        clientLang("dt_no_records", "armory");
+        clientLang("dt_previous", "armory");
+        clientLang("dt_next", "armory");
 
         $this->template->setTitle(lang("search_title", "armory"));
 
@@ -43,7 +49,7 @@ class Armory extends MX_Controller
             "module" => "default", 
             "headline" => lang("search_headline", "armory"),
             "content" => $this->template->loadPage("search.tpl", $data)
-        )), "modules/armory/css/search.css", "modules/armory/js/search.js");
+        )), "modules/armory/css/search.css?v=2", "modules/armory/js/search.js?v=2");
     }
     
     public function search()
@@ -170,10 +176,8 @@ class Armory extends MX_Controller
         $cache = $this->cache->get("items/item_" . $realm . "_" . $id);
 
         if ($cache !== false) {
-            $cache2 = $this->cache->get("items/display_iconname_" . $id);
-
-            if ($cache2 != false) {
-                return '<img src="' . $this->config->item('api_item_icons') . '/small/' . $cache2 . '.jpg" align="absmiddle" />';
+            if ($cache['icon']) {
+                return '<img src="' . $this->config->item('api_item_icons') . '/small/' . $cache['icon'] . '.jpg" align="absmiddle" />';
             } else {
                 return '<img src="' . $this->config->item('api_item_icons') . '/small/inv_misc_questionmark.jpg" align="absmiddle" />';
             }

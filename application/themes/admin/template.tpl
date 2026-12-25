@@ -17,8 +17,8 @@
         <meta property="og:url" content="{$url}">
         <meta property="og:locale" content="en">
         <meta property="og:site_name" content="{if $title}{$title}{/if}{$serverName}">
-        <meta name="description" content="Admin Panel {$serverName}">
-        <meta property="og:description" content="Admin Panel {$serverName}">
+        <meta name="description" content="{lang('admin_panel', 'admin_theme')} {$serverName}">
+        <meta property="og:description" content="{lang('admin_panel', 'admin_theme')} {$serverName}">
         <meta property="og:type" content="website">
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
         <meta property="og:title" content="{$serverName}">
@@ -27,8 +27,7 @@
 
 		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/bootstrap/css/bootstrap.css">
 		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/animate/animate.compat.css">
-		<link rel="stylesheet" href="https://site-assets.fontawesome.com/releases/v6.5.1/css/all.css">
-		<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/fonts/fontawesome/v7.0.0/css/all.css">
 		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/magnific-popup/magnific-popup.css">
 		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/bootstrap-datepicker/css/bootstrap-datepicker3.css">
 		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/owl.carousel/assets/owl.carousel.css">
@@ -47,13 +46,16 @@
 		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/imagesloader/jquery.imagesloader.css">
 		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/dropzone/basic.css">
 		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/dropzone/dropzone.css">
-		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/css/theme.css">
-		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/css/custom.css">
+		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/css/theme.css?v=2">
+		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/css/custom.css?v=2">
+		<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}node_modules/fontawesome-iconpicker/dist/css/fontawesome-iconpicker.min.css">
+		{if $isRTL}<link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/css/rtl.css">{/if}
 		{if $extra_css}<link rel="stylesheet" href="{$url}application/{$extra_css}" type="text/css">{/if}
 
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/jquery/jquery.min.js"></script>
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/modernizr/modernizr.js"></script>
+		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/js/language.js"></script>
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/jquery-browser-mobile/jquery.browser.mobile.js"></script>
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/bootstrap-datepicker/js/bootstrap-datepicker.js"></script>
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/common/common.js"></script>
@@ -97,6 +99,7 @@
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/imagesloader/jquery.imagesloader-1.0.1.js"></script>
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/js/custom.js"></script>
 		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/vendor/apexcharts/apexcharts.min.js"></script>
+		<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}node_modules/fontawesome-iconpicker/dist/js/fontawesome-iconpicker.min.js"></script>
 
 		<script type="text/javascript">
 		function getCookie(c_name) {
@@ -120,9 +123,12 @@
 			defaultLanguage: "{$defaultLanguage}",
 			languages: [ {foreach from=$languages item=language}"{$language}",{/foreach} ]
 		};
+
+		$(document).ready(function () {
+			{if $client_language}Language.set("{addslashes($client_language)}");{/if}
+		});
 	</script>
 
-	<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/js/router.js"></script>
 	<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/js/adminMenu.js"></script>
 	<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/js/mli.js"></script>
 	<script src="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/js/login.js"></script>
@@ -137,13 +143,6 @@
 		{
 			$(document).ready(function()
 			{
-				{if $extra_css}
-					Router.loadedCSS.push("{$extra_css}");
-				{/if}
-				{if $extra_js}
-					Router.loadedJS.push("{$extra_js}");
-				{/if}
-
 				$('[data-bs-toggle=tooltip],[rel=tooltip]').tooltip({ container: 'body' });
 				$(".nano").nanoScroller();
 				$(".nano-pane").show();
@@ -154,19 +153,11 @@
 
     <link rel="stylesheet" href="{if $cdn_link != false}{$cdn_link}{else}{$url}{/if}application/themes/admin/assets/css/layouts/layout.css">
 	</head>
-    <body class="">
-        <div class="bg-muted-100 dark:bg-muted-900 pb-20">
-			<div class="dark:bg-muted-800 border-muted-200 dark:border-muted-700 fixed left-0 top-0 z-[60] flex h-full flex-col border-r bg-white transition-all duration-300 w-[280px] lg:translate-x-0" __sidebar__>
+    <body class="acp-body" {if $isRTL}dir="rtl"{/if}>
+        <div class="acp-shell bg-muted-100 dark:bg-muted-900 pb-20">
+			<div class="acp-sidebar dark:bg-muted-800 border-muted-200 dark:border-muted-700 fixed {if $isRTL}right-0{else}left-0{/if} top-0 z-[60] flex h-full flex-col border-r bg-white transition-all duration-300 w-[280px] lg:translate-x-0" __sidebar__>
 				<div class="flex h-16 w-full items-center justify-between px-6">
-					<img src="{$url}application/themes/admin/assets/images/fusion.svg" class="fusion-logo mt-4"/>
-					<button type="button" class="nui-mask nui-mask-blob hover:bg-muted-200 dark:hover:bg-muted-700/60 text-muted-500 dark:text-muted-400 hidden h-10 w-10 cursor-pointer items-center justify-center transition-colors duration-300 lg:flex">
-						<svg data-v-cd102a71="" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="icon h-4 w-4" width="1em" height="1em" viewBox="0 0 24 24">
-							<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-								<circle cx="11" cy="11" r="8"></circle>
-								<path d="m21 21l-4.35-4.35"></path>
-							</g>
-						</svg>
-					</button>
+					<img src="{$url}application/themes/admin/assets/images/fusion.svg" class="fusion-logo mt-4 acp-logo"/>
 					<button type="button" class="nui-mask nui-mask-blob hover:bg-muted-200 dark:hover:bg-muted-800 text-muted-700 dark:text-muted-400 flex h-10 w-10 cursor-pointer items-center justify-center transition-colors duration-300 lg:hidden" __sidebartogglermobile__>
 						<svg data-v-cd102a71="" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="icon h-5 w-5" width="1em" height="1em" viewBox="0 0 24 24">
 							<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m7 7l-7-7l7-7"></path>
@@ -178,7 +169,7 @@
 						<li>
 							<a href="{$url}admin" class="nui-focus text-muted-500 dark:text-muted-400/80 hover:bg-muted-100 dark:hover:bg-muted-700/60 hover:text-muted-600 dark:hover:text-muted-200 flex cursor-pointer items-center gap-4 rounded-lg py-3 transition-colors duration-300 px-4">
 								<i class="fa-duotone fa-home {if $current_page == "admin"}text-primary-500{/if}"></i>
-								<span class="whitespace-nowrap font-sans text-sm block {if $current_page == "admin"}text-primary-500{/if}">Dashboard</span>
+								<span class="whitespace-nowrap font-sans text-sm block {if $current_page == "admin"}text-primary-500{/if}">{lang('dashboard', 'admin_theme')}</span>
 							</a>
 						</li>
 						
@@ -214,8 +205,8 @@
 						{if hasPermission("toggleModules", "admin")}
 						<li>
 							<a href="{$url}admin/modules" class="nui-focus text-muted-500 dark:text-muted-400/80 hover:bg-muted-100 dark:hover:bg-muted-700/60 hover:text-muted-600 dark:hover:text-muted-200 flex w-full cursor-pointer items-center gap-4 rounded-lg py-3 transition-colors duration-300 px-4">
-								<i class="fa-duotone fa-sitemap {if $current_page == "modules"}text-primary-500{/if}"></i>
-								<span class="whitespace-nowrap font-sans text-sm block {if $current_page == "modules"}text-primary-500{/if}">Modules</span>
+								<i class="fa-duotone fa-solid fa-square-this-way-up {if $current_page == "modules"}text-primary-500{/if}"></i>
+								<span class="whitespace-nowrap font-sans text-sm block {if $current_page == "modules"}text-primary-500{/if}">{lang('modules', 'admin_theme')}</span>
 							</a>
 						</li>
 						{/if}
@@ -263,6 +254,12 @@
 							</a>
 						</li>
 						{/if}
+						<li>
+							<a href="{$url}install/upgrade" class="nui-focus text-muted-500 dark:text-muted-400/80 hover:bg-muted-100 dark:hover:bg-muted-700/60 hover:text-muted-600 dark:hover:text-muted-200 flex w-full cursor-pointer items-center gap-4 rounded-lg py-3 transition-colors duration-300 px-4">
+								<i class="fa-duotone fa-arrow-up-from-arc"></i>
+								<span class="whitespace-nowrap font-sans text-sm block">Importer data (Upgrade)</span>
+							</a>
+						</li>
 						{if hasPermission("updateCms", "admin")}
 						<li>
 							<a href="{$url}admin/updater" class="nui-focus text-muted-500 dark:text-muted-400/80 hover:bg-muted-100 dark:hover:bg-muted-700/60 hover:text-muted-600 dark:hover:text-muted-200 flex w-full cursor-pointer items-center gap-4 rounded-lg py-3 transition-colors duration-300 px-4">
@@ -275,13 +272,13 @@
 				</div>
 			</div>
 
-            <div class="bg-muted-100 dark:bg-muted-900 relative min-h-screen w-full overflow-x-hidden px-4 transition-all duration-300 xl:px-10 xl:max-w-[calc(100%_-_280px)] xl:ms-[280px]" __mainbar__>
+            <div class="acp-mainbar bg-muted-100 dark:bg-muted-900 relative min-h-screen w-full overflow-x-hidden px-4 transition-all duration-300 xl:px-10 xl:max-w-[calc(100%_-_280px)] xl:ms-[280px]" __mainbar__>
                 <div class="mx-auto w-full max-w-7xl">
-                    <div class="relative z-50 mb-5 flex h-16 items-center gap-2">
+                    <div class="acp-topbar relative z-50 mb-5 flex h-16 items-center gap-2">
                         <button type="button" class="flex h-10 w-10 items-center justify-center -ms-3" __sidebartoggler__>
                             <div class="scale-90 relative h-5 w-5"><span class="-rotate-45 rtl:rotate-45 max-w-[75%] top-1 bg-primary-500 absolute block h-0.5 w-full transition-all duration-300"></span><span class="opacity-0 translate-x-4 bg-primary-500 absolute top-1/2 block h-0.5 w-full max-w-[50%] transition-all duration-300"></span><span class="rotate-45 rtl:-rotate-45 max-w-[75%] bottom-1 bg-primary-500 absolute block h-0.5 w-full transition-all duration-300"></span></div>
                         </button>
-                        <h1 class="font-heading text-2xl font-light leading-normal text-muted-800 dark:text-white md:block">
+                        <h1 class="acp-page-title font-heading text-2xl font-light leading-normal text-muted-800 dark:text-white md:block">
                             {$headline}
                         </h1>
                         <div class="ms-auto"></div>
@@ -305,39 +302,20 @@
 							   document.documentElement.classList.remove("dark"),document.documentElement.classList.add("light"),window.localStorage.setItem("mode","light"),Theme.moon.removeClass("-translate-y-1/2").addClass("translate-y-[-150%]").removeClass("opacity-100").addClass("opacity-0"),Theme.sun.removeClass("translate-y-[-150%]").addClass("-translate-y-1/2").removeClass("opacity-0"),theme="light"},Dark:function(){
 							   document.documentElement.classList.remove("light"),document.documentElement.classList.add("dark"),window.localStorage.setItem("mode","dark"),Theme.moon.addClass("-translate-y-1/2").removeClass("translate-y-[-150%]").addClass("opacity-100").removeClass("opacity-0"),Theme.sun.addClass("translate-y-[-150%]").removeClass("-translate-y-1/2").addClass("opacity-0"),theme="dark"}};"dark"==theme?Theme.Dark():Theme.Light();
 							</script>
-                            <div class="group inline-flex items-center justify-center text-right">
-                                <div data-headlessui-state class="relative h-9 w-9 text-left">
-									<a href="#" data-bs-toggle="dropdown">
-										<button class="border-muted-200 hover:ring-muted-200 dark:hover:ring-muted-700 dark:border-muted-700 dark:bg-muted-800 dark:ring-offset-muted-900 flex h-9 w-9 items-center justify-center rounded-full border ring-1 ring-transparent transition-all duration-300 hover:ring-offset-4">
-											<div class="relative inline-flex h-9 w-9 items-center justify-center rounded-full"><img class="h-7 w-7 rounded-full" src="{$url}application/images/flags2/{$abbreviationLanguage}.svg" alt="flag icon"></div>
-										</button>
-									</a>
-									<div role="menu" tabindex="0" data-headlessui-state="open" class="dropdown-menu divide-muted-100 border-muted-200 dark:divide-muted-700 dark:border-muted-700 dark:bg-muted-800 absolute end-0 mt-2 w-64 origin-top-right divide-y rounded-md shadow-lg" id="language_picker">
-										<div class="border-muted-200 dark:border-muted-700 dark:bg-muted-800 border fixed top-0 z-[100] w-96 end-0">
-											<div class="flex h-16 w-full items-center justify-between px-10">
-												<h2 class="font-heading text-muted-700 text-lg font-semibold dark:text-white"> Select language </h2>
-											</div>
-											<div class="relative h-[calc(100%_-_64px)] w-full px-10">
-												<div class="grid grid-cols-3 py-6">
-													{foreach from=$languages item=language key=flag}
-														<div class="relative my-4 flex items-center justify-center language-selector">
-															<a {if $abbreviationLanguage == $flag}href="#"{else}href="javascript:void(0)" onClick="setLanguage('{$language}', this)"{/if} class="text-muted-500 dark:text-muted-400 group-hover:text-primary-500 transition-colors duration-300">
-																<div class="relative">
-																	<div class="border-muted-200 peer-checked:border-primary-500 dark:border-muted-600 flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg transition-all duration-300"><img class="h-10 w-10 rounded-full" src="{$url}application/images/flags2/{$flag}.svg" alt="{$flag} flag icon"></div>
-																	<div class="bg-primary-500 dark:border-muted-800 absolute -end-1 -top-1 h-7 w-7 items-center justify-center rounded-full border-4 text-white peer-checked:flex{if $abbreviationLanguage != $flag} hidden{/if}">
-																		<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" class="icon h-3 w-5" width="1em" height="1em" viewBox="0 0 24 24">
-																			<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 6L9 17l-5-5"></path>
-																		</svg>
-																	</div>
-																</div>
-																{ucfirst($language)}
-															</a>
-														</div>
-													{/foreach}
-												</div>
-											</div>
-										</div>
-									</div>
+                            <div class="dropdown acp-lang-picker">
+                                <button type="button" class="acp-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" title="{lang('select_language', 'admin_theme')}">
+                                    <img src="{$url}application/images/flags2/{$abbreviationLanguage}.svg" alt="flag icon">
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end acp-lang-menu" id="language_picker">
+                                    <div class="acp-lang-head">{lang('select_language', 'admin_theme')}</div>
+                                    <div class="acp-lang-grid">
+                                        {foreach from=$languages item=language key=flag}
+                                        <a href="{if $abbreviationLanguage == $flag}#{else}javascript:void(0){/if}" {if $abbreviationLanguage != $flag}onClick="setLanguage('{$language}', this)"{/if} class="acp-lang-item {if $abbreviationLanguage == $flag}is-active{/if}" title="{ucfirst($language)}">
+                                            <img src="{$url}application/images/flags2/{$flag}.svg" alt="{$flag} icon">
+                                            <span>{ucfirst($language)}</span>
+                                        </a>
+                                        {/foreach}
+                                    </div>
                                 </div>
                             </div>
                             <div class="group inline-flex items-center justify-center text-right">
@@ -358,8 +336,8 @@
 									<div role="menu" tabindex="0" data-headlessui-state="open" class="dropdown-menu divide-muted-100 border-muted-200 dark:divide-muted-700 dark:border-muted-700 dark:bg-muted-800 absolute end-0 mt-2 w-72 origin-top-right divide-y rounded-md border bg-white shadow-lg focus:outline-none">
 										<div class="p-4" role="none">
 											<div class="relative flex items-center justify-between" role="none">
-												<h4 class="font-heading text-muted-500 dark:text-muted-200 text-xs uppercase" role="none"> Notifications </h4>
-												<a aria-current="page" href="javascript:void(0)" onClick="Notify.markAllRead()" class="router-link-active router-link-exact-active font-alt text-primary-500 text-sm font-semibold" role="none"> Mark all read </a>
+												<h4 class="font-heading text-muted-500 dark:text-muted-200 text-xs uppercase" role="none"> {lang('notifications', 'admin_theme')} </h4>
+												<a aria-current="page" href="javascript:void(0)" onClick="Notify.markAllRead()" class="router-link-active router-link-exact-active font-alt text-primary-500 text-sm font-semibold" role="none"> {lang('mark_all_read', 'admin_theme')} </a>
 											</div>
 										</div>
 										<div id="content"></div>
@@ -378,22 +356,22 @@
 											<div class="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full" role="none"><img src="{$avatar}" class="max-w-full rounded-full object-cover shadow-sm dark:border-transparent" alt="" role="none"></div>
 											<div class="mt-3" role="none">
 												<h6 class="font-heading text-muted-800 text-sm font-medium dark:text-white mb-2" role="none"> {$nickname} </h6>
-												<a href="{$url}gm" type="button" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md w-full" role="none"> GM Panel </a>
+												<a href="{$url}gm" type="button" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md w-full" role="none"> {lang('gm_panel', 'admin_theme')} </a>
 											</div>
 										</div>
 										<div class="px-6 py-1.5" role="none">
-											<a href="{$url}ucp" type="button" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md w-full mb-2" role="none"> UCP </a>
-											<a href="javascript:void(0)" type="button" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md w-full mb-2" onClick="Custom.destroySession()" role="none"> Lock Screen </a>
+											<a href="{$url}ucp" type="button" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md w-full mb-2" role="none"> {lang('ucp', 'admin_theme')} </a>
+											<a href="javascript:void(0)" type="button" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md w-full mb-2" onClick="Custom.destroySession()" role="none"> {lang('lock_screen', 'admin_theme')} </a>
 										</div>
 										<div class="p-6" role="none">
-											<a href="{$url}logout" type="button" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md w-full" role="none"> Logout </a>
+											<a href="{$url}logout" type="button" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md w-full" role="none"> {lang('logout', 'admin_theme')} </a>
 										</div>
 									</div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <main>
+                    <main class="acp-content">
 				        {$page}
                     </main>
                 </div>
@@ -451,43 +429,37 @@
             </div>
         </div>
 	<script type="text/javascript">
-	var Notify = {
-		notifyField: $("#content"),
-		countField: $("#notifications"),
-	
-		update: function()
-		{
-			$.get(Config.URL + "admin/notifications", function(data)
-			{
-				Notify.notifyField.html(data);
-			});
+		const Notify = {
+			notifyField: $("#content"),
+			countField: $("#notifications"),
 
-			$.get(Config.URL + "admin/notifications/count", function(data)
-			{
-				if (data > 0)
-					Notify.countField.removeClass("hidden");
-				else
-					Notify.countField.addClass("hidden");
+			update: function () {
+				$.get(Config.URL + "admin/notifications", function (data) {
+					Notify.notifyField.html(data);
+				});
 
-			});
-		},
-		
-		markRead: function(id, element)
-		{
-			element = $(element);
-			$.get(Config.URL + "admin/markReadNotification/" + id)
-			element.removeClass("font-semibold");
-			Notify.countField.addClass("hidden");
-		},
-		
-		markAllRead: function()
-		{
-			$.get(Config.URL + "admin/markReadNotification/" + false + "/" + true)
-		}
-	}
-	
-	Notify.update();
-	setInterval(Notify.update, 10000);
+				$.get(Config.URL + "admin/notifications/count", function (data) {
+					if (data > 0)
+						Notify.countField.removeClass("hidden");
+					else
+						Notify.countField.addClass("hidden");
+
+				});
+			},
+
+			markRead: function (id, element) {
+				element = $(element);
+				$.get(Config.URL + "admin/markReadNotification/" + id)
+				element.removeClass("font-semibold");
+				Notify.countField.addClass("hidden");
+			},
+
+			markAllRead: function () {
+				$.get(Config.URL + "admin/markReadNotification/" + false + "/" + true)
+			}
+		};
+
+		Notify.update();
 	</script>
 
 	<script type="text/javascript">const modeBtn=document.getElementById("mode");modeBtn.onchange=e=>{

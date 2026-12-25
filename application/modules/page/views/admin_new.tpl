@@ -1,56 +1,82 @@
-{TinyMCE()}
-<div class="card">
-  <header class="card-header">
-    New Page<a class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md pull-right" href="{$url}page/admin">Back</a>
-  </header>
+<div class="acp-panel">
+    <div class="acp-panel-head">
+        {lang('new_page', 'page')}<a class="btn btn-secondary pull-right" href="{$url}page/admin">{lang('back', 'page')}</a>
+    </div>
 
-	<div class="card-body">
-	<form role="form" onSubmit="Pages.send(); return false">
-		<div class="form-group row">
-		<label class="col-sm-2 col-form-label" for="headline" id="languages">Headline</label>
-		<div class="col-sm-10">
-		<input class="form-control nui-focus border-muted-300 text-muted-600 placeholder:text-muted-300 dark:border-muted-700 dark:bg-muted-900/75 dark:text-muted-200 dark:placeholder:text-muted-500 dark:focus:border-muted-700 peer w-full border bg-white font-monospace transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-75 px-2 h-10 py-2 text-sm leading-5 px-3 rounded" type="text" id="headline" />
-		</div>
-		</div>
-			
-		<div class="form-group row">
-		<label class="col-sm-2 col-form-label" for="identifier">Unique link identifier (as in mywebsite.com/page/<b>mypage</b>)</label>
-		<div class="col-sm-10">
-		<input class="form-control nui-focus border-muted-300 text-muted-600 placeholder:text-muted-300 dark:border-muted-700 dark:bg-muted-900/75 dark:text-muted-200 dark:placeholder:text-muted-500 dark:focus:border-muted-700 peer w-full border bg-white font-monospace transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-75 px-2 h-10 py-2 text-sm leading-5 px-3 rounded" type="text" id="identifier" placeholder="mypage" />
-		</div>
-		</div>
+    <div class="acp-panel-body">
+        <div class="row">
+            <div class="tabs">
+                <ul class="nav nav-tabs mb-2">
+                    {foreach from=$languages item=language key=flag}
+                        <li class="nav-item mx-1">
+                            <a class="btn btn-secondary" href="#pages_{$flag}" data-bs-target="#pages_{$flag}" data-bs-toggle="tab"> <img class="align-baseline mx-1" src="{$url}application/images/flags/{$flag}.png" alt="{$language}"> {$language}</a>
+                        </li>
+                    {/foreach}
+                </ul>
+                <form role="form" onSubmit="Pages.send(); return false">
+                    <div class="tab-content" style="background-color: transparent;">
+                        {foreach from=$languages item=language key=flag}
+                            <div class="tab-pane {if $language@iteration == 1}active{/if}" id="pages_{$flag}">
+                                <div class="acp-field row mb-3">
+                                    <label class="acp-label col-form-label" for="headline_{$flag}">{lang('headline', 'page')}</label>
+                                    <div class="acp-control">
+                                        <input class="form-control acp-input w-full" id="headline_{$flag}" __headline__="{$language}">
+                                    </div>
+                                </div>
+                                <div class="acp-field row mb-3">
+                                    <label class="acp-label col-form-label" for="pages_content_{$flag}">{lang('content', 'page')}</label>
+                                    <div class="acp-control">
+                                        <textarea name="pages_content_{$flag}" class="tinymce_{$flag} form-control acp-input" id="pages_content_{$flag}" __content__="{$language}" cols="30" rows="10"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        {/foreach}
 
-		<div class="form-group row mb-3">
-		<label class="col-sm-2 col-form-label" for="visibility">Visibility mode</label>
-		<div class="col-sm-10">
-		<select class="form-control nui-focus border-muted-300 text-muted-600 placeholder:text-muted-300 dark:border-muted-700 dark:bg-muted-900/75 dark:text-muted-200 dark:placeholder:text-muted-500 dark:focus:border-muted-700 peer w-full border bg-white font-monospace transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-75 px-2 h-10 py-2 text-sm leading-5 px-3 rounded" name="visibility" id="visibility" onChange="if(this.value == 'group'){ $('#groups').fadeIn(300); } else { $('#groups').fadeOut(300); }">
-			<option value="everyone" selected>Visible to everyone</option>
-			<option value="group">Controlled per group</option>
-		</select>
+                        <div class="acp-field row">
+                            <label class="acp-label col-form-label" for="identifier">{lang('identifier_label', 'page')}</label>
+                            <div class="acp-control">
+                                <input class="form-control acp-input w-full" type="text" id="identifier" placeholder="mypage" />
+                            </div>
+                        </div>
+                        <div class="acp-field row mb-3">
+                            <label class="acp-label col-form-label" for="visibility">{lang('visibility_mode', 'page')}</label>
+                            <div class="acp-control">
+                                <select class="form-control acp-input w-full" name="visibility" id="visibility" onChange="if(this.value == 'group'){ $('#groups').fadeIn(300); } else { $('#groups').fadeOut(300); }">
+                                    <option value="everyone" selected>{lang('visible_everyone', 'page')}</option>
+                                    <option value="group">{lang('controlled_per_group', 'page')}</option>
+                                </select>
 
-		<div id="groups" style="display:none;">
-			Please manage the group visibility via <a href="{$url}admin/aclmanager/groups">the group manager</a> once you have created the page
-		</div>
-		</div>
-		</div>
-	</form>
+                                <div id="groups" style="display:none;">
+                                    {lang('group_visibility_text', 'page', [$url|cat:'admin/aclmanager/groups'])}
+                                </div>
+                            </div>
+                        </div>
 
-		<div class="form-group row mb-3">
-		<label class="col-sm-2 col-form-label" for="pages_content">Content</label>
-		<div class="col-sm-10">
-			<textarea name="pages_content" class="form-control tinymce" id="pages_content" cols="30" rows="10"></textarea>
-		</div>
-		</div>
+                        <button type="submit" class="btn btn-secondary">{lang('submit_page', 'page')}</button>
 
-		<form role="form" onSubmit="Pages.send(); return false">
-			<button type="submit" class="relative font-sans font-normal text-sm inline-flex items-center justify-center leading-5 no-underline h-8 px-3 py-2 space-x-1 border nui-focus transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed hover:enabled:shadow-none text-muted-700 border-muted-300 dark:text-white dark:bg-muted-700 dark:border-muted-600 dark:hover:enabled:bg-muted-600 hover:enabled:bg-muted-50 dark:active:enabled:bg-muted-700/70 active:enabled:bg-muted-100 rounded-md">Submit page</button>
-		</form>
-	</div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
+<script src="{$url}application/js/tiny_mce/tinymce.min.js"></script>
+<script type="text/javascript">
+    var useDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
-<script>
-	require([Config.URL + "application/themes/admin/assets/js/mli.js"], function()
-	{
-		new MultiLanguageInput($("#headline"));
-	});
+    tinymce.init({
+        selector: "textarea",
+
+        height: 400,
+
+        skin: useDarkMode ? 'oxide-dark' : 'oxide',
+        content_css: useDarkMode ? 'dark' : 'default',
+
+        /* display statusbar */
+        statusbar: false,
+
+        plugins: 'preview searchreplace autolink autosave directionality visualblocks visualchars fullscreen image link media codesample table charmap pagebreak nonbreaking anchor insertdatetime advlist lists wordcount help code',
+        toolbar: 'formatselect | bold italic strikethrough forecolor backcolor permanentpen formatpainter | link image media pageembed | alignleft aligncenter alignright alignjustify  | numlist bullist outdent indent | removeformat | addcomment | code',
+        image_advtab: true
+    });
 </script>

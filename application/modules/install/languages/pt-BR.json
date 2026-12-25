@@ -1,5 +1,5 @@
-{ 
-    "next": "Próximo", 
+{
+    "next": "Próximo",
     "okay": "Ok",
     "cancel": "Cancelar",
     "language": "Idioma",
@@ -51,6 +51,7 @@
     "google_captcha": "Google Reaptcha v2",
     "google_captcha3": "Google Reaptcha v3",
     "image_captcha": "Captcha de Imagem",
+    "fusion_captcha": "Fusion Captcha",
     "optional": "opcional",
     "enable_google_captcha": "Habilitar Google Captcha",
     "yes": "Sim",
@@ -116,8 +117,11 @@
     "modules": "Modulos",
     "themes": "Temas",
     "support": "Suporte",
-    "copyright": "© 2023 FusionCMS. All rights reserved. ",
+    "copyright": "All rights reserved.",
     "previous_step": "Etapa anterior",
     "next_step": "Próxima Etapa",
-    "step": "Etapa"
+    "step": "Etapa",
+    "auto_detect_auth_config": "Detectar automaticamente do banco de dados",
+    "autodetect_fill_db_first": "Preencha primeiro todos os campos do banco de dados Auth.",
+    "autodetect_done": "A configuração de Auth foi detectada automaticamente."
 }

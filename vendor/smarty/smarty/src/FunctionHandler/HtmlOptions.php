@@ -19,8 +19,6 @@ use Smarty\Template;
  * - id         (optional) - string default not set
  * - class      (optional) - string default not set
  *
- * @link   https://www.smarty.net/manual/en/language.function.html.options.php {html_image}
- *           (Smarty online manual)
  * @author Monte Ohrt <monte at ohrt dot com>
  * @author Ralf Strehle (minor optimization) <ralf dot strehle at yahoo dot de>
  *
@@ -48,7 +46,7 @@ class HtmlOptions extends Base {
 				case 'name':
 				case 'class':
 				case 'id':
-					$$_key = (string)$_val;
+					$$_key = smarty_function_escape_special_chars((string)$_val);
 					break;
 				case 'options':
 					$options = (array)$_val;

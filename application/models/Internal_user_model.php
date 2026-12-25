@@ -1,37 +1,32 @@
 <?php
 
 use App\Config\Services;
-use CodeIgniter\Database\BaseConnection;
 
 /**
- * @package FusionCMS
- * @author  Jesper Lindström
- * @author  Xavier Geerinck
- * @author  Elliott Robbins
- * @link    http://fusion-hub.com
+ * Class InternalUserModel
+ *
+ * Handles internal user data stored in the `account_data` table.
  */
-
 class Internal_user_model extends CI_Model
 {
-    private $vp;
-    private $dp;
-    private $nickname;
-    private $location;
-    private $avatarId;
-    private $permissionCache;
-    private $language;
+    private int $vp;
+    private int $dp;
+    private string $nickname;
+    private string $location;
+    private int $avatarId;
+    private int $total_votes;
+    private ?string $language;
 
     public function __construct()
     {
         parent::__construct();
-
-        $this->permissionCache = [];
 
         if ($this->user->getOnline()) {
             $this->initialize();
         } else {
             $this->vp = 0;
             $this->dp = 0;
+            $this->total_votes = 0;
             $this->location = "";
             $this->nickname = "";
             $this->language = $this->config->item('language');
@@ -55,14 +50,15 @@ class Internal_user_model extends CI_Model
         }
 
         if ($query->getNumRows() > 0) {
-            $result = $query->getResultArray();
+            $result = $query->getRowArray();
 
-            $this->vp = $result[0]['vp'];
-            $this->dp = $result[0]['dp'];
-            $this->location = $result[0]['location'];
-            $this->nickname = $result[0]['nickname'];
-            $this->language = $result[0]['language'];
-            $this->avatarId = $result[0]['avatar'];
+            $this->vp = $result['vp'];
+            $this->dp = $result['dp'];
+            $this->total_votes = $result['total_votes'];
+            $this->location = $result['location'];
+            $this->nickname = $result['nickname'];
+            $this->language = $result['language'];
+            $this->avatarId = $result['avatar'];
         } else {
             $this->makeNew();
         }
@@ -73,7 +69,7 @@ class Internal_user_model extends CI_Model
      */
     public function makeNew()
     {
-        $array = array(
+        $array = [
             'id' => $this->external_account_model->getId(),
             'vp' => 0,
             'dp' => 0,
@@ -81,7 +77,7 @@ class Internal_user_model extends CI_Model
             'nickname' => $this->external_account_model->getUsername(),
             'language' => $this->config->item('language'),
             'avatar' => 1
-        );
+        ];
 
         $this->db->table('account_data')->insert($array);
 
@@ -112,24 +108,24 @@ class Internal_user_model extends CI_Model
     /**
      * Get the nickname
      *
-     * @param  Int $id
-     * @return String
+     * @param bool|Int $id
+     * @return string|null
      */
-    public function getNickname($id = false)
+    public function getNickname(bool|int $id = false): ?string
     {
         if (!$id) {
             return $this->nickname;
         } else {
-            $query = $this->db->table('account_data')->select('nickname')->where(array('id' => $id))->get();
+            $query = $this->db->table('account_data')->select('nickname')->where(['id' => $id])->get();
 
             if ($query->getNumRows() > 0) {
-                $result = $query->getResultArray();
+                $result = $query->getRowArray();
             } else {
-                $result[0]['nickname'] = "";
+                $result['nickname'] = '';
             }
 
-            if (strlen($result[0]['nickname']) > 0) {
-                return $result[0]['nickname'];
+            if (strlen($result['nickname']) > 0) {
+                return $result['nickname'];
             } else {
                 return $this->external_account_model->getUsername($id);
             }
@@ -139,30 +135,32 @@ class Internal_user_model extends CI_Model
     /**
      * Gets the value of the specified table, column where value = value
      *
-     * @param  String $table
-     * @param  String $column
-     * @param  String $value
-     * @return String, bool
+     * @param string $table
+     * @param string $column
+     * @param string $value
+     * @param string $columns
+     * @return string|array
      */
-    public function getValue($table, $column, $value, $columns = "*")
+    public function getValue(string $table, string $column, string $value, string $columns = "*"): array|string
     {
         //Continue with selecting data.
-        $query = $this->db->table($table)->select($columns)->where(array($column => $value))->get();
-        $result = $query->getResultArray();
+        $query = $this->db->table($table)->select($columns)->where([$column => $value])->get();
+        $result = $query->getRowArray();
 
         if ($query->getNumRows() > 0) {
-            return $result[0];
+            return $result;
         } else {
-            return "";
+            return '';
         }
     }
 
     public function getAccessId($rankId)
     {
-        $query = $this->db->query("SELECT access_id FROM ranks WHERE id = ?", array($rankId));
+        $query = $this->db->table('ranks')->select('access_id')->where('id', $rankId)->get();
+
         if ($query->getNumRows() > 0) {
-            $result = $query->getResultArray();
-            return $result[0]['access_id'];
+            $result = $query->getRowArray();
+            return $result['access_id'];
         } else {
             return false;
         }
@@ -170,46 +168,38 @@ class Internal_user_model extends CI_Model
 
     public function getIdByNickname($nickname)
     {
-        $query = $this->db->query("SELECT id FROM account_data WHERE nickname = ?", array($nickname));
+        $query = $this->db->table('account_data')->select('id')->where('nickname', $nickname)->get();
 
         if ($query->getNumRows() > 0) {
-            $result = $query->getResultArray();
+            $result = $query->getRowArray();
 
-            return $result[0]['id'];
+            return $result['id'];
         } else {
             return false;
         }
     }
 
-    public function getTotalVotes()
+    public function getTotalVotes(): int
     {
-        $query = $this->db->query("SELECT total_votes FROM account_data WHERE nickname = ?", array($this->nickname));
-
-        if ($query->getNumRows() > 0) {
-            $result = $query->getResultArray();
-
-            return $result[0]['id'];
-        } else {
-            return false;
-        }
+        return $this->total_votes;
     }
 
-    public function getVp()
+    public function getVp(): int
     {
         return $this->vp;
     }
 
-    public function getDp()
+    public function getDp(): int
     {
         return $this->dp;
     }
 
-    public function getLocation()
+    public function getLocation(): string
     {
         return $this->location;
     }
 
-    public function getLanguage()
+    public function getLanguage(): ?string
     {
         return $this->language;
     }
@@ -218,33 +208,35 @@ class Internal_user_model extends CI_Model
     {
         $avatarId = !$id ? $this->avatarId : $this->getAvatarId($id);
 
-        $query = $this->db->query("SELECT avatar FROM avatars WHERE id = ?", array($avatarId));
+        $query = $this->db->table('avatars')->select('avatar')->where('id', $avatarId)->get();
 
         if($query->getNumRows() > 0)
         {
-            $result = $query->getResultArray();
+            $result = $query->getRowArray();
 
-            return $result[0]['avatar'];
+            return $result['avatar'];
         }
 
         return false;
     }
 
-	public function getAvatarId($id = false)
+	public function getAvatarId($id = false): int
     {
 		if(!$id)
         {
 			return $this->avatarId;
 		} else {
-			$query = $this->db->query("SELECT avatar FROM account_data WHERE id = ?", array($id));
+            $query = $this->db->table('account_data')->select('avatar')->where('id', $id)->get();
 
 			if($query->getNumRows() > 0)
             {
-				$result = $query->getResultArray();
+				$result = $query->getRowArray();
 
-				return $result[0]['avatar'];
+				return $result['avatar'];
 			}
 		}
+
+        return 1;
 	}
 
     /*
@@ -252,28 +244,28 @@ class Internal_user_model extends CI_Model
     |  Setters
     | -------------------------------------------------------------------
     */
-    public function setVp($userId, $vp)
+    public function setVp($userId, $vp): void
     {
-        $this->db->query("UPDATE account_data SET vp = ? WHERE id = ?", array($vp, $userId));
+        $this->db->table('account_data')->where('id', $userId)->update(['vp' => $vp]);
     }
 
-    public function setLanguage($userId, $language)
+    public function setLanguage($userId, $language): void
     {
-        $this->db->query("UPDATE account_data SET language = ? WHERE id = ?", array($language, $userId));
+        $this->db->table('account_data')->where('id', $userId)->update(['language' => $language]);
     }
 
-    public function setDp($userId, $dp)
+    public function setDp($userId, $dp): void
     {
-        $this->db->query("UPDATE account_data SET dp = ? WHERE id = ?", array($dp, $userId));
+        $this->db->table('account_data')->where('id', $userId)->update(['dp' => $dp]);
     }
 
-    public function setLocation($userId, $location)
+    public function setLocation($userId, $location): void
     {
-        $this->db->query("UPDATE account_data SET location = ? WHERE id = ?", array($location, $userId));
+        $this->db->table('account_data')->where('id', $userId)->update(['location' => $location]);
     }
 
-    public function setAvatar($userId, $avatarId)
+    public function setAvatar($userId, $avatarId): void
     {
-        $this->db->query("UPDATE account_data SET avatar = ? WHERE id = ?", array($avatarId, $userId));
+        $this->db->table('account_data')->where('id', $userId)->update(['avatar' => $avatarId]);
     }
 }

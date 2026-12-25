@@ -9,6 +9,7 @@
  * the LICENSE file that was distributed with this source code.
  */
 
+use App\Config\App;
 use App\Config\Database;
 use App\Config\Services;
 use CodeIgniter\Config\BaseConfig;
@@ -17,10 +18,6 @@ use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\ConnectionInterface;
 use CodeIgniter\Exceptions\GeneralException;
 use CodeIgniter\Exceptions\PageNotFoundException;
-use CodeIgniter\HTTP\Exceptions\RedirectException;
-use CodeIgniter\HTTP\IncomingRequest;
-use CodeIgniter\HTTP\RequestInterface;
-use CodeIgniter\HTTP\ResponseInterface;
 use Laminas\Escaper\Escaper;
 
 /**
@@ -34,6 +31,21 @@ use Laminas\Escaper\Escaper;
  * @author      EllisLab Dev Team
  * @link        https://codeigniter.com/userguide3/
  */
+
+if (! function_exists('app_timezone')) {
+    /**
+     * Returns the timezone the application has been set to display
+     * dates in. This might be different than the timezone set
+     * at the server level, as you often want to stores dates in UTC
+     * and convert them on the fly for the user.
+     */
+    function app_timezone(): string
+    {
+        $config = config(App::class);
+
+        return $config->appTimezone;
+    }
+}
 
 // ------------------------------------------------------------------------
 
@@ -467,7 +479,7 @@ if (! function_exists('show_404')) {
      * @param   string $page      Page URI
      * @param   bool   $log_error Whether to log the error
      */
-    function show_404(string $page = '', bool $log_error = true): void
+    function show_404(string $page = '', bool $log_error = false): void
     {
         if (is_cli()) {
             $heading = 'Not Found';
@@ -685,34 +697,30 @@ if (!function_exists('html_escape')) {
 
 // ------------------------------------------------------------------------
 
-if (!function_exists('stringify_attributes')) {
+if (! function_exists('stringify_attributes')) {
     /**
      * Stringify attributes for use in HTML tags.
      *
      * Helper function used to convert a string, array, or object
      * of attributes to a string.
      *
-     * @param mixed    string, array, object
-     * @param bool
-     * @return    string
+     * @param array|object|string $attributes string, array, object that can be cast to array
      */
-    function stringify_attributes($attributes, $js = FALSE)
+    function stringify_attributes($attributes, bool $js = false): string
     {
-        if (empty($attributes)) {
-            return NULL;
+        $atts = '';
+
+        if ($attributes === '' || $attributes === [] || $attributes === null) {
+            return $atts;
         }
 
         if (is_string($attributes)) {
             return ' ' . $attributes;
         }
-
-        $attributes = (array)$attributes;
-
-        $atts = '';
+        $attributes = (array) $attributes;
         foreach ($attributes as $key => $val) {
-            $atts .= ($js) ? $key . '=' . $val . ',' : ' ' . $key . '="' . $val . '"';
+            $atts .= ($js) ? $key . '=' . esc($val, 'js') . ',' : ' ' . $key . '="' . esc($val) . '"';
         }
-
         return rtrim($atts, ',');
     }
 }
@@ -904,42 +912,24 @@ if (!function_exists('esc')) {
 
 if (!function_exists('service')) {
     /**
-     * Allows cleaner access to the Services config file.
+     * Allows cleaner access to the Services Config file.
+     * Always returns a SHARED instance of the class, so
+     * calling the function multiple times should always
+     * return the same instance.
      *
      * These are equal:
      *  - $timer = service('timer')
-     *  - $timer = App\Config\Services::timer();
+     *  - $timer = \CodeIgniter\Config\Services::timer();
      *
-     * @param string $name
-     * @param        ...$params
-     *
-     * @return mixed
+     * @param array|bool|float|int|object|string|null ...$params
      */
-    function service(string $name, ...$params)
+    function service(string $name, ...$params): ?object
     {
-        return App\Config\Services::$name(...$params);
-    }
-}
+        if ($params === []) {
+            return Services::get($name);
+        }
 
-//--------------------------------------------------------------------
-
-if (!function_exists('sharedService')) {
-    function sharedService(string $name, ...$params)
-    {
-        // Ensure the number of params we are passing
-        // meets the number the method expects, since
-        // we have to add a 'true' as the final value
-        // to return a shared instance.
-        $mirror = new ReflectionMethod('App\Config\Services', $name);
-        $count = -$mirror->getNumberOfParameters();
-
-        $params = array_pad($params, $count + 1, null);
-
-        // We add true as the final parameter to ensure
-        // we are getting a shared instance.
-        array_push($params, true);
-
-        return App\Config\Services::$name(...$params);
+        return Services::$name(...$params);
     }
 }
 

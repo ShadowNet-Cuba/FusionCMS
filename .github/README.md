@@ -7,7 +7,7 @@
 <h3 align="center">FusionCMS</h3>
 
   <p align="center">
-    <a href="https://docs.fusiongen.net/"><strong>Explore the docs »</strong></a>
+    <a href="https://github.com/FusionWowCMS/FusionCMS/wiki"><strong>Explore the docs »</strong></a>
     <br/>
     <br/>
     <a href="https://github.com/FusionWowCMS/FusionCMS/issues">Report Bug</a>
@@ -22,7 +22,6 @@
 * [Getting Started](#getting-started)
     * [Prerequisites](#prerequisites)
     * [Security Tips](#security-tips)
-    * [Installation](#installation)
 * [Contributing](#contributing)
 * [License](#license)
 * [Authors](#authors)
@@ -32,28 +31,66 @@
 FusionCMS is a free, open-source content management system. Server owners all around the world rely upon FusionCMS for
 its ease of use and development, safe and secure codebase and dedication to simplicity.
 
+### Supported emulators
+
+| Emulator                                 | Status |
+|------------------------------------------|:--------:|
+| TrinityCore old base                     | ✅ |
+| TrinityCore SRP6                         | ✅ |
+| TrinityCore SRP6 v2                      | ✅ |
+| TrinityCore Classic (TBC, Wotlk, Cata)   | ✅ |
+| Skyfire SRP6                             | ✅ |
+| Skyfire old base                         | ✅ |
+| AzerothCore old base                     | ✅ |
+| AzerothCore SRP6                         | ✅ |
+| Cmangos                                  | ✅ |
+| Vmangos                                  | ✅ |
+| Mangos one - two - three                 | ✅ |
+| OregonCore                               | ✅ |
+
+### Supported expansions
+
+| Expansions                             | Status |
+|--------------------------------------|:--------:|
+| Classic                              | ✅ |
+| TBC                                  | ✅ |
+| Wotlk                                | ✅ |
+| Cataclysm                            | ✅ |
+| Mists of Pandaria                    | ✅ |
+| Warlords of Draenor                  | ✅ |
+| Legion                               | ✅ |
+| Battle For Azeroth                   | ✅ |
+| Shadowlands                          | ✅ |
+| Dragonflight                         | ✅ |
+| The War Within                       | ✅ |
+| Midnight                             | ✅ |
+| Classic TBC                          | ✅ |
+| Classic Wotlk                        | ✅ |
+| Classic Cataclysm                    | ✅ |
+| Classic Mists of Pandaria            | ✅ |
+| Forever                              | ✅ |
+
 ## Getting Started
 
 ### Download
 
 [Latest release](https://github.com/FusionWowCMS/FusionCMS/releases/latest)
 
+### Installation
+Read the [Installation Guide](https://github.com/FusionWowCMS/FusionCMS/wiki/Installation-Guide).
+
 ### Prerequisites
 
-| Requirements                           | Description                                                                                                           |
-|----------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| PHP 8.1.0 or above                     | (enable Extensions: php_mysqli, php_curl, php_openssl, php_soap, php_mbstring, php_json, php_zip, php_gd and php_gmp) |
-| Apache / Nginx                         | (enable modules: mod_rewrite, mod_headers, mod_expires, mod_deflate, mod_filter)                                      |
-| Pre installed World of Warcraft Server | (with the databases of: Auth, Characters and World)                                                                   |
-| MySQL / Mariadb Server                 | >= 5.6 / 10.3                                                                                                         |
+| Requirements                           | Description                                                                                |
+|----------------------------------------|--------------------------------------------------------------------------------------------|
+| PHP 8.3.0 or above                     | (Extensions: mysqli, curl, openssl, soap, mbstring, json, zip, gd, intl and gmp)           |
+| Apache / Nginx                         | (Modules: mod_rewrite, mod_headers, mod_expires, mod_deflate, mod_filter)                  |
+| Pre installed World of Warcraft Server | (with the databases of: Auth, Characters and World)                                        |
+| MySQL / Mariadb Server                 | >= 5.6 / 10.3                                                                              |
 
 ### Security Tips
-
-Read the [Security Tips](SECURITY.md).
-
-### Installation
-
-Read the [installation guide](INSTALL.md).
+> [!IMPORTANT]
+> Read the [Security Tips](SECURITY.md).
 
 ## Contributing
 
@@ -79,17 +116,29 @@ contributions you make are **greatly appreciated**.
 
 ## License
 
-The FusionCMS source is released under the [GNU AGPL v3](https://github.com/FusionWowCMS/FusionCMS/blob/main/LICENSE)
+FusionCMS is source-available software distributed under
+the FusionCMS Proprietary Source-Available License v1.0.
+
+The license permits private modification, self-hosting,
+and operation of publicly accessible websites and gaming
+realms without requiring publication of private modifications.
+
+Developers are also permitted to create, sell, and distribute
+independent themes, modules, plugins, and extensions for FusionCMS.
+
+Selling, redistributing, or sublicensing FusionCMS itself
+or modified versions of its core software is prohibited.
+
+See [LICENSE.md](https://github.com/FusionWowCMS/FusionCMS/blob/main/LICENSE) for the complete license terms.
 
 ## Sponsor this project
+> <img src="https://raw.githubusercontent.com/Nightprince/cryptoicons/master/SVG/btc.svg" width="15" height="15"> BTC: 18yAioyePZYdvmiqMafFDP5AJ5iRCoGSP
 
-<img src="https://raw.githubusercontent.com/Nightprince/cryptoicons/master/SVG/btc.svg" width="15" height="15"> BTC: 18yAioyePZYdvmiqMafFDP5AJ5iRCoGSP
+> <img src="https://raw.githubusercontent.com/Nightprince/cryptoicons/master/SVG/eth.svg" width="15" height="15"> ETH(ERC20): 0x8Dfe266213BCBc94AEB5002cbaC3fF102a45C2d1
 
-<img src="https://raw.githubusercontent.com/Nightprince/cryptoicons/master/SVG/eth.svg" width="15" height="15"> ETH(ERC20): 0x8Dfe266213BCBc94AEB5002cbaC3fF102a45C2d1
+> <img src="https://raw.githubusercontent.com/Nightprince/cryptoicons/master/SVG/usdt.svg" width="15" height="15"> USDT(TRC20): 18yAioyePZYdvmiqMafFDP5AJ5iRCoGSP
 
-<img src="https://raw.githubusercontent.com/Nightprince/cryptoicons/master/SVG/usdt.svg" width="15" height="15"> USDT(TRC20): TZ1jRQu8Z3bwVDhxZz2EuR4N278E1oD2fM
-
-<img src="https://raw.githubusercontent.com/Nightprince/cryptoicons/master/SVG/ton.svg" width="15" height="15"> TON: EQBUvnyxEEryVdUI9ir8Dd1EvpWGqAP9nKNXBWyWgyF2DTdz
+> <img src="https://raw.githubusercontent.com/Nightprince/cryptoicons/master/SVG/ton.svg" width="15" height="15"> TON: EQBUvnyxEEryVdUI9ir8Dd1EvpWGqAP9nKNXBWyWgyF2DTdz
 
 ## Authors & Contributors
 

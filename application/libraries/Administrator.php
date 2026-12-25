@@ -32,12 +32,12 @@ class Administrator
     {
         $this->CI = &get_instance();
         $this->theme_path = "application/themes/admin/";
-        $this->menu = array();
+        $this->menu = [];
         $this->title = '';
         $this->currentPage = '';
 
         if (!$this->CI->user->isStaff()) {
-            show_404();
+            show_404('admin', false);
         }
 
         $this->showLogIn();
@@ -200,10 +200,16 @@ class Administrator
 
                     if ($currentModule == $linkModule) {
                         $url = $currentClass . ($currentMethod != "index" ? "/" . $currentMethod : "");
+                        $linkController = $link['controller'];
 
-                        if ($url == $link['controller']) {
+                        $isActive = ($url == $linkController)
+                            || ($currentClass == $linkController)
+                            || (strpos($linkController, $currentClass . '/') === 0)
+                            || (strpos($url, $linkController . '/') === 0);
+
+                        if ($isActive) {
                             $link['active'] = true;
-                            $this->currentPage = "$module/" . $link['controller'];
+                            $this->currentPage = "$module/" . $linkController;
                             $currentPageSet = true;
                         }
                     }
@@ -222,20 +228,20 @@ class Administrator
      * Loads the template
      *
      * @param String $content The page content
-     * @param false|String $css Full path to your css file
-     * @param false|String $js Full path to your js file
+     * @param bool|String $css Full path to your css file
+     * @param bool|String $js Full path to your js file
      */
-    public function view(string $content, false|string $css = false, false|string $js = false)
+    public function view(string $content, bool|string $css = false, bool|string $js = false)
     {
         if ($this->CI->input->is_ajax_request() && isset($_GET['is_json_ajax']) && $_GET['is_json_ajax'] == 1) {
-            $array = array(
+            $array = [
                 "title" => ($this->title) ? $this->title : "",
                 "content" => $content,
                 "js" => $js,
                 "css" => $css
-            );
+            ];
 
-            die(json_encode($array));
+            return json_encode($array);
         }
 
         $menu = $this->menu;
@@ -254,10 +260,9 @@ class Administrator
 
 
         $notifications = $this->CI->cms_model->getNotifications($this->CI->user->getId(), true);
-        //var_dump($notifications);
 
         // Gather the theme data
-        $data = array(
+        $data = [
             "page" => '<div id="content_ajax">' . $content . '</div>',
             "url" => $this->CI->template->page_url,
             "menu" => $menu,
@@ -267,19 +272,21 @@ class Administrator
             "nickname" => $this->CI->user->getNickname(),
             "current_page" => $this->currentPage,
             "defaultLanguage" => $this->CI->config->item('language'),
+            "client_language" => $this->CI->language->getClientData(),
             "languages" => $this->CI->language->getAllLanguages(),
             "abbreviationLanguage" => $this->CI->language->getAbbreviationByLanguage($this->CI->language->getLanguage()),
             "serverName" => $this->CI->config->item('server_name'),
             "avatar"    => $this->CI->user->getAvatar($this->CI->user->getId()),
             "groups" => $this->CI->acl_model->getGroupsByUser(),
             "notifications" => $notifications,
+            "isRTL" => $this->CI->language->getLanguage() == 'persian' || $this->CI->language->getClientData() == 'persian',
             "cdn_link" => $this->CI->config->item('cdn') === true ? $this->CI->config->item('cdn_link') : null
-        );
+        ];
 
         // Load the main template
-        $output = $this->CI->smarty->view($this->theme_path . "template.tpl", $data, true);
+        $output = $this->CI->smarty->view($this->theme_path . 'template.tpl', $data, true);
 
-        $this->CI->output->set_output($output);
+        return $this->CI->output->set_output($output);
     }
 
     /**
@@ -288,18 +295,18 @@ class Administrator
      * @param String $title
      * @param String $body
      * @param Boolean $full
-     * @param false|String $css
-     * @param false|String $js
+     * @param bool|String $css
+     * @param bool|String $js
      * @return String
      */
-    public function box(string $title, string $body, bool $full = false, false|string $css = false, false|string $js = false)
+    public function box(string $title, string $body, bool $full = false, bool|string $css = false, bool|string $js = false)
     {
-        $data = array(
-            "headline" => $title,
-            "content" => $body
-        );
+        $data = [
+            'headline' => $title,
+            'content' => $body
+        ];
 
-        $page = $this->CI->smarty->view($this->theme_path . "box.tpl", $data, true);
+        $page = $this->CI->smarty->view($this->theme_path . 'box.tpl', $data, true);
 
         if ($full) {
             $this->view($page, $css, $js);
@@ -331,7 +338,7 @@ class Administrator
 
     public function getEnabledModules(): array
     {
-        $enabled = array();
+        $enabled = [];
 
         foreach ($this->getModules() as $name => $manifest) {
             if ($manifest['enabled']) {
@@ -344,7 +351,7 @@ class Administrator
 
     public function getDisabledModules(): array
     {
-        $disabled = array();
+        $disabled = [];
 
         foreach ($this->getModules() as $name => $manifest) {
             if (!array_key_exists("enabled", $manifest) || !$manifest['enabled']) {
@@ -365,13 +372,14 @@ class Administrator
                 $this->logIn();
             } else {
                 if (!$this->CI->input->is_ajax_request() && !isset($_GET['is_json_ajax'])) {
-                    $data = array(
+                    $data = [
                         "url" => $this->CI->template->page_url,
                         "isOnline" => $this->CI->user->isOnline(),
                         "username" => $this->CI->user->getUsername(),
                         "avatar"    => $this->CI->user->getAvatar($this->CI->user->getId()),
+                        "isRTL" => $this->CI->language->getLanguage() == 'persian' || $this->CI->language->getClientData() == 'persian',
                         "cdn_link" => $this->CI->config->item('cdn') === true ? $this->CI->config->item('cdn_link') : null
-                    );
+                    ];
 
                     $output = $this->CI->smarty->view($this->theme_path . "login.tpl", $data, true);
 

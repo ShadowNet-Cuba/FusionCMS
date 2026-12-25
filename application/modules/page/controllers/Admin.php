@@ -1,5 +1,6 @@
 <?php
 
+use CodeIgniter\Events\Events;
 use MX\MX_Controller;
 
 /**
@@ -22,13 +23,14 @@ class Admin extends MX_Controller
     public function index()
     {
         // Change the title
-        $this->administrator->setTitle("Pages");
+        $this->administrator->setTitle(lang('pages', 'page'));
 
-        $pages = $this->page_model->getPages(true);
+        $pages = $this->page_model->getPages();
 
         if ($pages) {
             foreach ($pages as $key => $value) {
                 $pages[$key]['name'] = langColumn($value['name']);
+                $pages[$key]['content'] = langColumn($value['content']);
 
                 if (strlen($pages[$key]['name']) > 20) {
                     $pages[$key]['name'] = mb_substr($pages[$key]['name'], 0, 20) . '...';
@@ -37,16 +39,16 @@ class Admin extends MX_Controller
         }
 
         // Prepare my data
-        $data = array(
-            'url' => $this->template->page_url,
+        $data = [
+            'url'   => $this->template->page_url,
             'pages' => $pages
-        );
+        ];
 
         // Load my view
         $output = $this->template->loadPage("admin.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Custom pages', $output);
+        $content = $this->administrator->box(lang('custom_pages', 'page'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/page/js/admin.js");
@@ -57,18 +59,21 @@ class Admin extends MX_Controller
         requirePermission("canAdd");
 
         // Change the title
-        $this->administrator->setTitle('Page - New');
+        $this->administrator->setTitle(lang('page_new', 'page'));
 
         // Prepare my data
         $data = array(
             'url' => $this->template->page_url,
+            "defaultLanguage" => $this->config->item('language'),
+            "languages" => $this->language->getAllLanguages(),
+            "abbreviationLanguage" => $this->language->getAbbreviationByLanguage($this->language->getLanguage()),
         );
 
         // Load my view
         $output = $this->template->loadPage("admin_new.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('New Page', $output);
+        $content = $this->administrator->box(lang('new_page', 'page'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/page/js/admin.js");
@@ -84,26 +89,33 @@ class Admin extends MX_Controller
 
         $page = $this->page_model->getPage($id);
 
-        if ($page == false) {
-            show_error("There is no page with ID " . $id, 400);
+        $title = langColumn($page['name']);
 
+        $page['name'] = json_decode($page['name'], true);
+        $page['content'] = is_json($page['content']) ? json_decode($page['content'], true) : $page['content'];
+
+        if (!$page) {
+            show_error("There is no page with ID " . $id, 400);
             die();
         }
 
         // Change the title
-        $this->administrator->setTitle(langColumn($page['name']));
+        $this->administrator->setTitle($title);
 
         // Prepare my data
-        $data = array(
+        $data = [
             'url' => $this->template->page_url,
+            "defaultLanguage" => $this->config->item('language'),
+            "languages" => $this->language->getAllLanguages(),
+            "abbreviationLanguage" => $this->language->getAbbreviationByLanguage($this->language->getLanguage()),
             'page' => $page
-        );
+        ];
 
         // Load my view
         $output = $this->template->loadPage("admin_edit.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('' . langColumn($page['name']), $output);
+        $content = $this->administrator->box($title, $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/page/js/admin.js");
@@ -123,7 +135,7 @@ class Admin extends MX_Controller
         // Add log
 		$this->dblogger->createLog("admin", "delete", "Deleted page", ['ID' => $id]);
 
-        $this->plugins->onDelete($id);
+        Events::trigger('onDeletePage', $id);
     }
 
     public function create($id = false)
@@ -134,7 +146,7 @@ class Admin extends MX_Controller
         $identifier = $this->input->post('identifier');
         $content = $this->input->post('content', false);
 
-        if (strlen($headline) > 70 || strlen($headline) < 15 || empty($headline)) {
+        if (strlen(langColumn($headline)) > 70 || empty(langColumn($headline))) {
             die("The headline must be between 1-70 characters long");
         }
 
@@ -168,21 +180,25 @@ class Admin extends MX_Controller
                 $this->page_model->deletePermission($id);
             }
 
+            $this->acl->clearCache();
+
             // Add log
             $this->dblogger->createLog("admin", "edit", "Edited page", ['ID' => $id, 'Page' => $headline]);
 
-            $this->plugins->onUpdate($id, $headline, $identifier, $content);
+            Events::trigger('onUpdatePage', $id, $headline, $identifier, $content);
         } else {
             $id = $this->page_model->create($headline, $identifier, $content);
 
             if ($this->input->post('visibility') == "group") {
                 $this->page_model->setPermission($id);
+
+                $this->acl->clearCache();
             }
 
             // Add log
             $this->dblogger->createLog("admin", "add", "Added page", ['ID' => $id, 'Page' => $headline]);
 
-            $this->plugins->onCreate($id, $headline, $identifier, $content);
+            Events::trigger('onCreatePage', $id, $headline, $identifier, $content);
         }
 
         die("yes");

@@ -28,7 +28,7 @@ class Settings extends MX_Controller
     public function index()
     {
         // Change the title
-        $this->administrator->setTitle("Settings");
+        $this->administrator->setTitle(lang('admin_settings', 'admin'));
 
         $config['title'] = $this->config->item('title');
         $config['server_name'] = $this->config->item('server_name');
@@ -85,6 +85,11 @@ class Settings extends MX_Controller
         $config['api_item_custom'] = $this->config->item('api_item_custom');
         $config['wow_db'] = $this->config->item('wow_db');
 
+        // API link to get item data
+        $config['api_item_data'] = $this->config->item('api_item_data');
+        $config['api_item_data_custom'] = $this->config->item('api_item_data_custom');
+        $config['wow_item_db'] = $this->config->item('wow_item_db');
+
         // auth configuration
         $config['account_encryption'] = $this->config->item('account_encryption');
         $config['rbac'] = $this->config->item('rbac');
@@ -106,7 +111,7 @@ class Settings extends MX_Controller
         $output = $this->template->loadPage("settings.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Settings', $output);
+        $content = $this->administrator->box(lang('admin_settings', 'admin'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/admin/js/settings.js");
@@ -191,7 +196,7 @@ class Settings extends MX_Controller
                 'SMTPHost'   => $this->input->post('host'),
                 'SMTPUser'   => $this->input->post('user'),
                 'SMTPPass'   => $this->input->post('pass'),
-                'SMTPPort'   => $this->input->post('port'),
+                'SMTPPort'   => (int)$this->input->post('port'),
                 'SMTPCrypto' => $this->input->post('crypto'),
             );
         }
@@ -231,10 +236,12 @@ class Settings extends MX_Controller
         $fusionConfig = new ConfigEditor("application/config/wow_db.php");
 
         $api_item_icons = $this->input->post('api_item_icons');
+        $api_item_data = $this->input->post('api_item_data');
         $custom_link = $this->input->post('custom_link');
 
         $fusionConfig->set('api_item_custom', $api_item_icons == 'custom');
         $fusionConfig->set('api_item_icons', $api_item_icons == 'custom' ? $custom_link : $api_item_icons);
+        $fusionConfig->set('api_item_data', $api_item_data);
 
         if ((empty($api_item_icons) && empty($custom_link)) || ($api_item_icons == 'custom') && empty($custom_link))
             die('The link cannot be empty');

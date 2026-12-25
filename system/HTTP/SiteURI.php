@@ -14,7 +14,7 @@ namespace CodeIgniter\HTTP;
 use BadMethodCallException;
 use CodeIgniter\Exceptions\ConfigException;
 use CodeIgniter\HTTP\Exceptions\HTTPException;
-use Config\App;
+use App\Config\App;
 
 /**
  * URI for the application site
@@ -39,7 +39,7 @@ class SiteURI extends URI
     /**
      * The Index File.
      */
-    private string $indexPage;
+    private readonly string $indexPage;
 
     /**
      * List of URI segments in baseURL and indexPage.
@@ -66,7 +66,7 @@ class SiteURI extends URI
      *       0 => 'test',
      *   ];
      *
-     * @var array
+     * @var array<int, string>
      *
      * @deprecated This property will be private.
      */
@@ -192,7 +192,7 @@ class SiteURI extends URI
     {
         // It's possible the user forgot a trailing slash on their
         // baseURL, so let's help them out.
-        $baseURL = rtrim($configApp->baseURL, '/ ') . '/';
+        $baseURL = rtrim(base_url(), '/ ') . '/';
 
         // Validate baseURL
         if (filter_var($baseURL, FILTER_VALIDATE_URL) === false) {
@@ -329,35 +329,48 @@ class SiteURI extends URI
 
     /**
      * Saves our parts from a parse_url() call.
+     *
+     * @param array{
+     *   host?: string,
+     *   user?: string,
+     *   path?: string,
+     *   query?: string,
+     *   fragment?: string,
+     *   scheme?: string,
+     *   port?: int,
+     *   pass?: string,
+     *  } $parts
      */
     protected function applyParts(array $parts): void
     {
-        if (! empty($parts['host'])) {
+        if (isset($parts['host']) && $parts['host'] !== '') {
             $this->host = $parts['host'];
         }
-        if (! empty($parts['user'])) {
+
+        if (isset($parts['user']) && $parts['user'] !== '') {
             $this->user = $parts['user'];
         }
+
         if (isset($parts['path']) && $parts['path'] !== '') {
             $this->path = $this->filterPath($parts['path']);
         }
-        if (! empty($parts['query'])) {
+
+        if (isset($parts['query']) && $parts['query'] !== '') {
             $this->setQuery($parts['query']);
         }
-        if (! empty($parts['fragment'])) {
+
+        if (isset($parts['fragment']) && $parts['fragment'] !== '') {
             $this->fragment = $parts['fragment'];
         }
 
-        // Scheme
         if (isset($parts['scheme'])) {
             $this->setScheme(rtrim($parts['scheme'], ':/'));
         } else {
             $this->setScheme('http');
         }
 
-        // Port
-        if (isset($parts['port']) && $parts['port'] !== null) {
-            // Valid port numbers are enforced by earlier parse_url() or setPort()
+        if (isset($parts['port'])) {
+            // Valid port numbers are enforced by earlier parse_url or setPort()
             $this->port = $parts['port'];
         }
 
@@ -419,7 +432,7 @@ class SiteURI extends URI
         $relativePath = $this->stringifyRelativePath($relativePath);
 
         // Check current host.
-        $host = $config === null ? $this->getHost() : null;
+        $host = $config instanceof App ? null : $this->getHost();
 
         $config ??= config(App::class);
 

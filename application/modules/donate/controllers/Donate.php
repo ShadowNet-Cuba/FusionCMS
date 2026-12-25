@@ -1,6 +1,7 @@
 <?php
 
 use App\Config\Services;
+use CodeIgniter\Events\Events;
 use MX\MX_Controller;
 
 //API Container
@@ -22,6 +23,7 @@ use PayPal\Exception\PayPalConnectionException;
 /**
  * Donate Controller Class
  * @property donate_model $donate_model donate_model Class
+ * @property paypal_model $paypal_model paypal_model Class
  */
 class Donate extends MX_Controller
 {
@@ -36,7 +38,7 @@ class Donate extends MX_Controller
         $this->load->model('paypal_model');
     }
 
-    public function index()
+    public function index(): void
     {
         requirePermission("view");
 
@@ -54,12 +56,48 @@ class Donate extends MX_Controller
             }
         }
 
+        // Modules path: Forge
+        $modulesPath = rtrim(str_replace(['\\', '/'], DIRECTORY_SEPARATOR, realpath(APPPATH)), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'modules';
+
+        // Donate gateways: Initialize
+        $donateGateways = [];
+
+        // Donate gateways: Find
+        foreach(glob($modulesPath . DIRECTORY_SEPARATOR . 'donate_*', GLOB_ONLYDIR) as $key => $module)
+        {
+            // Donate gateways: Append
+            $donateGateways[$key] = [
+                'url'  => base_url() . basename($module),
+                'name' => ucfirst(strtolower(str_replace('donate_', '', basename($module)))),
+                'icon' => base_url() . strtolower(basename(APPPATH)) . '/' . strtolower(basename($modulesPath)) . '/' . strtolower($this->router->fetch_module()) . '/images/unknown.png'
+            ];
+
+            // Module: Loop through tree | Find icon
+            foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($module, FilesystemIterator::SKIP_DOTS)) as $file)
+            {
+                // SKIP.. invalid file
+                if(!$file->isFile())
+                    continue;
+
+                // Icon: Found
+                if(in_array(strtolower($file->getExtension()), ['jpg', 'jpeg', 'png']) && strpos(strtolower($file->getFilename()), strtolower($donateGateways[$key]['name'] . '.')) !== false)
+                {
+                    // Donate gateways: Fill (icon)
+                    $donateGateways[$key]['icon'] = base_url() . str_replace(FCPATH, '', $file->getPathname());
+
+                    // STOP.. no need to go any further
+                    break;
+                }
+            }
+        }
+
         $data = [
             "paypal" => $paypal,
             "user_id" => $user_id,
             "server_name" => $this->config->item('server_name'),
             "currency" => $this->config->item('donation_currency'),
             "currency_sign" => $this->config->item('donation_currency_sign'),
+            "additionalGateways" => $donateGateways
         ];
 
         $data['use_paypal'] = !empty($this->config->item("paypal_userid")) && !empty($this->config->item("paypal_secretpass")) && $this->config->item("use_paypal");
@@ -102,21 +140,59 @@ class Donate extends MX_Controller
 
     public function checkPaypal($id)
     {
+        $id = (int)$id;
+        if ($id <= 0) {
+            redirect(base_url('/donate/error'));
+            return;
+        }
+
         $execute = new PaymentExecution();
 
         $payment_id = $_GET['paymentId'] ?? '';
         $payerId = $_GET['PayerID'] ?? '';
+
+        if (empty($payment_id) || empty($payerId)) {
+            redirect(base_url('/donate/error'));
+            return;
+        }
+
         $payment = Payment::get($payment_id, $this->getApi());
 
         $execute->setPayerId($payerId);
         try {
             $result = $payment->execute($execute, $this->getApi());
 
-            $payment_data = array(
+            // Get actual payment amount from PayPal
+            $actual_amount = (float) $result->transactions[0]->amount->total;
+            $setTax = (float) $this->config->item('paypal_tax');
+
+            // Fetch the donation details based on the ID from URL
+            $specify_donate = $this->paypal_model->getSpecifyDonate($id);
+
+            // If doesn't exist, reject
+            if (empty($specify_donate)) {
+                $this->paypal_model->setStatus($payment_id, "3");
+                $this->paypal_model->setError($payment_id, "Invalid donation ID: $id");
+                redirect(base_url('/donate/error'));
+                return;
+            }
+
+            $expected_amount = (float) $specify_donate['price'] + $setTax;
+
+            // Verify amount matches (allow 0.01 tolerance for rounding)
+            if (abs($actual_amount - $expected_amount) > 0.01) {
+                // Amount mismatch - possible manipulation
+                $this->paypal_model->setStatus($payment_id, "3");
+                $this->paypal_model->setError($payment_id, "Amount mismatch: paid $actual_amount, expected $expected_amount for tier $id");
+                redirect(base_url('/donate/error'));
+                return;
+            }
+
+            $payment_data = [
                 'payer_email' => $result->payer->payer_info->email,
                 'invoice_number' => $result->transactions[0]->invoice_number,
                 'transactions_code' => $result->transactions[0]->related_resources[0]->sale->id,
-            );
+            ];
             $this->paypal_model->update_payment($payment_id, $payment_data);
 
             $status = $this->paypal_model->getStatus($payment_id);
@@ -135,6 +211,10 @@ class Donate extends MX_Controller
                 // update income
                 $this->donate_model->updateMonthlyIncome($specify_donate['price']);
 
+                Events::trigger('onSuccessDonate', $this->user->getId(), $specify_donate);
+
+                $this->dblogger->createLog("user", "donate", $specify_donate['price'].$this->config->item('donation_currency_sign'), $specify_donate['points'], Dblogger::STATUS_SUCCEED, $this->user->getId());
+
                 redirect(base_url('/donate/success'));
             }
         } catch (Exception $e) {
@@ -142,6 +222,8 @@ class Donate extends MX_Controller
             $this->paypal_model->setError($payment_id, $e);
 
             log_message('error', $e);
+
+            Events::trigger('onErrorDonate', $payment_id, $e);
 
             redirect(base_url('/donate/error'));
         }

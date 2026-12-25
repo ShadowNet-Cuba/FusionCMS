@@ -15,8 +15,8 @@ class Slider extends MX_Controller
         $this->load->model('slider_model');
 
         parent::__construct();
-		
-		require_once('application/libraries/ConfigEditor.php');
+
+        require_once('application/libraries/ConfigEditor.php');
 
         requirePermission("viewSlider");
     }
@@ -24,13 +24,13 @@ class Slider extends MX_Controller
     public function index()
     {
         // Change the title
-        $this->administrator->setTitle("Manage slider");
+        $this->administrator->setTitle(lang('admin_manage_slider', 'admin'));
 
         $slides = $this->cms_model->getSlides();
 
         if ($slides) {
             foreach ($slides as $key => $value) {
-                $slides[$key]['image'] = preg_replace("/{path}/", "", $value['image']);
+                $slides[$key]['image'] = preg_replace("/{image_path}/", "", $value['image']);
 
                 if (strlen($slides[$key]['image']) > 15) {
                     $slides[$key]['image'] = "..." . mb_substr($slides[$key]['image'], strlen($slides[$key]['image']) - 15, 15);
@@ -56,7 +56,7 @@ class Slider extends MX_Controller
         $output = $this->template->loadPage("slider/slider.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Slides', $output);
+        $content = $this->administrator->box(lang('admin_slides', 'admin'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/admin/js/slider.js");
@@ -75,9 +75,8 @@ class Slider extends MX_Controller
             die("Image can't be empty");
         }
 
-        if (!preg_match("/http:\/\//", $data['image'])) {
-            $data['image'] = "{path}" . $data['image'];
-        }
+        if(!filter_var($data['image'], FILTER_VALIDATE_URL) && strpos($data['image'], '{image_path}') === false)
+            $data['image'] = '{image_path}' . $data['image'];
 
         $this->slider_model->add($data);
 
@@ -120,7 +119,7 @@ class Slider extends MX_Controller
     public function new()
     {
         // Change the title
-        $this->administrator->setTitle('Add slider');
+        $this->administrator->setTitle(lang('admin_add_slider', 'admin'));
 
         // Prepare my data
         $data = array(
@@ -131,7 +130,7 @@ class Slider extends MX_Controller
         $output = $this->template->loadPage("slider/add_slider.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Add slider', $output);
+        $content = $this->administrator->box(lang('admin_add_slider', 'admin'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/admin/js/slider.js");
@@ -215,9 +214,8 @@ class Slider extends MX_Controller
         $data["body"] = $this->input->post("text_body");
         $data["footer"] = $this->input->post("text_footer");
 
-        if (!preg_match("/http:\/\//", $data['image'])) {
-            $data['image'] = "{path}" . $data['image'];
-        }
+        if(!filter_var($data['image'], FILTER_VALIDATE_URL) && strpos($data['image'], '{image_path}') === false)
+            $data['image'] = '{image_path}' . $data['image'];
 
         $this->slider_model->edit($id, $data);
 

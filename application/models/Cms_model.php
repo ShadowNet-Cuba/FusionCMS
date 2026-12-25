@@ -26,29 +26,36 @@ class Cms_model extends CI_Model
         }
     }
 
-    private function logVisit()
+    private function logVisit(): void
     {
         if (!$this->input->is_ajax_request() && !isset($_GET['is_json_ajax'])) {
-            $data = [
-                'date'      => date("Y-m-d"),
-                'ip'        => $this->input->ip_address(),
-                'timestamp' => time()
-            ];
+            $ip   = $this->input->ip_address();
+            $date = date("Y-m-d");
 
-            $this->db->table('visitor_log')->upsert($data);
+            $exists = $this->db->table('visitor_log')
+                ->select('id')
+                ->where('date', $date)
+                ->where('ip', $ip)
+                ->limit(1)
+                ->get()
+                ->getRow();
+
+            if (!$exists) {
+                $this->db->table('visitor_log')->insert([
+                    'date'      => $date,
+                    'ip'        => $ip,
+                    'timestamp' => time()
+                ]);
+            }
         }
     }
 
-    public function getSideboxes(string $type = 'side', string $page = '*')
+    public function getSideboxes(string $page = '*'): array
     {
         // Query: Prepare
         $query = $this->db->table('sideboxes')
                           ->select('*')
                           ->orderBy('order', 'ASC');
-
-        // Query: Filter (Type)
-        if($type && in_array($type, ['top', 'side', 'bottom']))
-            $query = $query->where('location', $type);
 
         // Query: Filter (Page)
         if($page && $page !== '*')
@@ -86,22 +93,17 @@ class Cms_model extends CI_Model
     /**
      * Get the links of one direction
      *
-     * @param string $type ID of the specific menu
-     * @return array|null
+     * @return array
      */
-    public function getLinks(string $type = "top"): ?array
+    public function getLinks(): array
     {
-        if (in_array($type, array("top", "side", "bottom"))) {
-            $query = $this->db->query("SELECT * FROM menu WHERE type = ? ORDER BY `parent_id` ASC, `order` ASC", [$type]);
-        } else {
-            $query = $this->db->query("SELECT * FROM menu ORDER BY `order` ASC");
-        }
+        $query = $this->db->query("SELECT * FROM menu ORDER BY `parent_id` ASC, `order` ASC");
 
         if ($query->getNumRows() > 0) {
             return $query->getResultArray();
         }
 
-        return null;
+        return [];
     }
 
     /**
@@ -304,8 +306,132 @@ class Cms_model extends CI_Model
         }
     }
 
+    /**
+     * Get the number of unread messages
+     * @return int
+     */
     public function getMessagesCount(): int
     {
+        $builder = $this->db->table('private_message');
+        $builder->select('COUNT(*) as `total`');
+        $builder->where('user_id', $this->user->getId());
+        $builder->where('read', 0);
+        $query = $builder->get();
+
+        if($query->getNumRows() > 0)
+        {
+            $result = $query->getResultArray();
+
+            return $result[0]['total'];
+        }
+
         return 0;
+    }
+
+    /**
+     * Get the ucp menus
+     * @return array
+     */
+    public function getUcpMenu(): array
+    {
+        return $this->db->table('menu_ucp')
+            ->select(['id', 'name', 'description', 'link', 'icon', 'order', 'group', 'permission', 'permissionModule'])
+            ->orderBy('`group`', 'ASC')
+            ->orderBy('`order`', 'ASC')
+            ->get()->getResultArray();
+    }
+
+    /**
+     * Issue a new remember-me token for the given account.
+     *
+     * @param int $accountId
+     * @return string The raw token to set in the cookie (never stored as-is).
+     */
+    public function issueRememberMeToken(int $accountId): string
+    {
+        // 64 bytes = 128 hex chars of randomness
+        $rawToken = bin2hex(random_bytes(64));
+        $tokenHash = hash('sha256', $rawToken);
+
+        $this->db->table('remember_me_tokens')->insert([
+            'account_id'  => $accountId,
+            'token_hash'  => $tokenHash,
+            'expires_at'  => date('Y-m-d H:i:s', time() + $this->config->item('cookie_expire')),
+            'created_at'  => date('Y-m-d H:i:s'),
+        ]);
+
+        return $rawToken;
+    }
+
+    /**
+     * Validate a raw token from a cookie and return the matching account_id.
+     *
+     * If the token is valid and not expired the old row is deleted and a new
+     * token is issued (rotation). Returns false when the token is invalid or
+     * expired.
+     *
+     * @param string $rawToken
+     * @return array|false  ['account_id' => int, 'new_token' => string] or false
+     */
+    public function validateRememberMeToken(string $rawToken): array|false
+    {
+        $tokenHash = hash('sha256', $rawToken);
+
+        $row = $this->db->table('remember_me_tokens')
+            ->select('id, account_id, expires_at')
+            ->where('token_hash', $tokenHash)
+            ->get()
+            ->getRowArray();
+
+        if ($row === null) {
+            return false;
+        }
+
+        // Check expiry
+        if (strtotime($row['expires_at']) < time()) {
+            // Expired — delete it
+            $this->db->table('remember_me_tokens')->delete(['id' => $row['id']]);
+            return false;
+        }
+
+        // Valid — rotate: delete old, issue new
+        $this->db->table('remember_me_tokens')->delete(['id' => $row['id']]);
+
+        $newRawToken = $this->issueRememberMeToken((int) $row['account_id']);
+
+        return [
+            'account_id' => (int) $row['account_id'],
+            'new_token'  => $newRawToken,
+        ];
+    }
+
+    /**
+     * Delete all remember-me tokens for an account (e.g. on logout or
+     * password change).
+     *
+     * @param int $accountId
+     */
+    public function deleteRememberMeTokenByAccount(int $accountId): void
+    {
+        $this->db->table('remember_me_tokens')->delete(['account_id' => $accountId]);
+    }
+
+    /**
+     * Delete a specific token row by its hash (used during logout).
+     *
+     * @param string $rawToken
+     */
+    public function deleteRememberMeTokenByToken(string $rawToken): void
+    {
+        $tokenHash = hash('sha256', $rawToken);
+        $this->db->table('remember_me_tokens')->delete(['token_hash' => $tokenHash]);
+    }
+
+    /**
+     * Remove expired tokens (garbage collection).
+     */
+    public function purgeRememberMeTokenExpired(): void
+    {
+        $this->db->table('remember_me_tokens')->where('expires_at <', date('Y-m-d H:i:s'))->delete();
     }
 }

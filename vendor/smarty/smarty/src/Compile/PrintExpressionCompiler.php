@@ -47,9 +47,8 @@ class PrintExpressionCompiler extends Base {
 	 * @return string
 	 * @throws \Smarty\Exception
 	 */
-	public function compile($args, \Smarty\Compiler\Template $compiler, $parameter = [], $tag = null, $function = null) {
-
-		$compiler->has_code = true;
+	public function compile($args, \Smarty\Compiler\Template $compiler, $parameter = [], $tag = null, $function = null): string
+	{
 
 		// check and get attributes
 		$_attr = $this->getAttributes($compiler, $args);
@@ -64,6 +63,8 @@ class PrintExpressionCompiler extends Base {
 		} else {
 			// display value
 			if (!$_attr['nofilter']) {
+				// a modifier such as raw only disables auto-escaping if it applies to the printed value as a whole
+				$raw_output = $compiler->isRawOutputFor($output);
 				// default modifier
 				if ($compiler->getSmarty()->getDefaultModifiers()) {
 					$modifierlist = [];
@@ -81,9 +82,10 @@ class PrintExpressionCompiler extends Base {
 					}
 
 					$output = $compiler->compileModifier($modifierlist, $output);
+					$raw_output = $raw_output || $compiler->isRawOutputFor($output);
 				}
 
-				if ($compiler->getTemplate()->getSmarty()->escape_html) {
+				if ($compiler->getTemplate()->getSmarty()->escape_html && !$raw_output) {
 					$output = "htmlspecialchars((string) ({$output}), ENT_QUOTES, '" . addslashes(\Smarty\Smarty::$_CHARSET) . "')";
 				}
 

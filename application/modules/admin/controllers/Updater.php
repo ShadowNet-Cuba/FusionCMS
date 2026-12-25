@@ -109,7 +109,7 @@ class Updater extends MX_Controller
     public function index()
     {
         // Set page title
-        $this->administrator->setTitle('Updater');
+        $this->administrator->setTitle(lang('admin_updater', 'admin'));
 
         // Get last update log
         ($log = $this->dblogger->getLogs('updater', 0, 1)) ? $log = reset($log) : $log = ['time' => false];
@@ -152,7 +152,7 @@ class Updater extends MX_Controller
         $data['last_checked'] = date('Y-m-d H:i:s', filemtime($this->cache_path . $this->cache_file));
 
         // Render page
-        $this->administrator->view($this->administrator->box('Updater', $this->template->loadPage('updater.tpl', $data)), false, 'modules/admin/js/updater.js');
+        $this->administrator->view($this->administrator->box(lang('admin_updater', 'admin'), $this->template->loadPage('updater.tpl', $data)), false, 'modules/admin/js/updater.js');
     }
 
     /**
@@ -546,21 +546,11 @@ class Updater extends MX_Controller
             }
             else
             {
-                // Keep track of skip
-                $skip = !isset($packages[$this->version]) ? false : true;
-
                 // Loop through packages
                 foreach($packages as $key => $package)
                 {
                     // We're gonna need rest of packages
-                    if($skip && $key == $this->version)
-                    {
-                        $skip = false;
-                        continue;
-                    }
-
-                    // Skip installed updates
-                    if($skip)
+                    if(version_compare($this->version, $key, '>='))
                         continue;
 
                     // Add package
@@ -724,7 +714,6 @@ class Updater extends MX_Controller
                 'max' => 10,
             ],
             'user_agent'      => 'Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1',
-            'version'         => CURL_HTTP_VERSION_2_0,
             'verify'          => false,
         ];
 

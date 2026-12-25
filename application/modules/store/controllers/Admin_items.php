@@ -1,8 +1,8 @@
 <?php
 
+use App\Config\Services;
+use CodeIgniter\Events\Events;
 use MX\MX_Controller;
-
-// todo: NO PERMISSIONS!
 
 /**
  * Admin_items Controller Class
@@ -19,26 +19,28 @@ class Admin_items extends MX_Controller
         parent::__construct();
 
         requirePermission("canViewItems");
+
+        $this->load->library('form_validation');
     }
 
     public function index()
     {
         // Change the title
-        $this->administrator->setTitle("Items");
+        $this->administrator->setTitle(lang('items', 'store'));
 
         // Prepare my data
-        $data = array(
-            'url' => $this->template->page_url,
-            'items' => $this->items_model->getItems(),
+        $data = [
+            'url'    => $this->template->page_url,
+            'items'  => $this->items_model->getItems(),
             'groups' => $this->items_model->getGroups(),
             'realms' => $this->realms->getRealms()
-        );
+        ];
 
         // Load my view
         $output = $this->template->loadPage("items.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Store', $output);
+        $content = $this->administrator->box(lang('store', 'store'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/store/js/admin_items.js");
@@ -50,17 +52,17 @@ class Admin_items extends MX_Controller
         requirePermission("canAddGroups");
 
         // Change the title
-        $this->administrator->setTitle("Add group");
+        $this->administrator->setTitle(lang('add_group', 'store'));
 
-        $data = array(
+        $data = [
             'url' => $this->template->page_url,
-        );
+        ];
 
         // Load my view
         $output = $this->template->loadPage("admin_add_group.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Add group', $output);
+        $content = $this->administrator->box(lang('add_group', 'store'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/store/js/admin_items.js");
@@ -74,12 +76,21 @@ class Admin_items extends MX_Controller
         // Check for the permission
         requirePermission("canAddGroups");
 
-        $data["title"] = $this->input->post("title");
-        $data["orderNumber"] = $this->input->post("order");
+        $this->form_validation->set_rules('title', 'title', 'trim|required|min_length[2]|max_length[100]');
+        $this->form_validation->set_rules('icon', 'icon', 'trim|max_length[50]|alpha_dash');
+        $this->form_validation->set_rules('order', 'order', 'trim|required|integer|greater_than_equal_to[0]|less_than_equal_to[999]');
 
-        if (!$data['title']) {
-            die("Title can't be empty");
+        $this->form_validation->set_error_delimiters('', '');
+
+        if (!$this->form_validation->run()) {
+            die(validation_errors());
         }
+
+        $data = [
+            'title'       => $this->input->post('title'),
+            'icon'        => $this->input->post('icon'),
+            'orderNumber' => $this->input->post('order')
+        ];
 
         $this->items_model->addGroup($data);
 
@@ -88,7 +99,7 @@ class Admin_items extends MX_Controller
         // Add log
         $this->dblogger->createLog("admin", "add", "Added item group", ['Group' => $data['title']]);
 
-        $this->plugins->onCreateGroup($data['title']);
+        Events::trigger('onCreateGroupStore', $data['title']);
 
         die('yes');
     }
@@ -99,20 +110,20 @@ class Admin_items extends MX_Controller
         requirePermission("canAddGroups");
 
         // Change the title
-        $this->administrator->setTitle("Edit group");
+        $this->administrator->setTitle(lang('edit_group', 'store'));
 
         $group = $this->items_model->getGroup($id);
 
-        $data = array(
-            'url' => $this->template->page_url,
+        $data = [
+            'url'   => $this->template->page_url,
             'group' => $group,
-        );
+        ];
 
         // Load my view
         $output = $this->template->loadPage("admin_edit_group.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Edit group', $output);
+        $content = $this->administrator->box(lang('edit_group', 'store'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/store/js/admin_items.js");
@@ -124,19 +135,19 @@ class Admin_items extends MX_Controller
         requirePermission("canAddItems");
 
         // Change the title
-        $this->administrator->setTitle("Add item");
+        $this->administrator->setTitle(lang('add_item', 'store'));
 
-        $data = array(
-            'url' => $this->template->page_url,
+        $data = [
+            'url'    => $this->template->page_url,
             'groups' => $this->items_model->getGroups(),
             'realms' => $this->realms->getRealms()
-        );
+        ];
 
         // Load my view
         $output = $this->template->loadPage("admin_add_item.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Add item', $output);
+        $content = $this->administrator->box(lang('add_item', 'store'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/store/js/admin_items.js");
@@ -152,13 +163,33 @@ class Admin_items extends MX_Controller
 
         $type = $this->input->post('item_type');
 
-        if ($type == 'query') {
-            $data = $this->getQueryData();
-        } elseif ($type == 'command') {
-            $data = $this->getCommandData();
-        } else {
-            $data = $this->getItemData();
+        $this->form_validation->set_rules('item_type', 'item type', 'trim|required|in_list[item,query,command]');
+
+        switch ($type) {
+            case 'query':
+                $this->setQueryValidation();
+                break;
+            case 'command':
+                $this->setCommandValidation();
+                break;
+            case 'item':
+                $this->setItemValidation();
+                break;
+            default:
+                die('Invalid item type');
         }
+
+        $this->form_validation->set_error_delimiters('', '');
+
+        if (!$this->form_validation->run()) {
+            die(validation_errors());
+        }
+
+        $data = match ($type) {
+            'query' => $this->getQueryData(),
+            'command' => $this->getCommandData(),
+            default => $this->getItemData(),
+        };
 
         $this->items_model->add($data);
 
@@ -167,7 +198,7 @@ class Admin_items extends MX_Controller
         // Add log
         $this->dblogger->createLog("admin", "add", "Item added", ['Item' => $data['name']]);
 
-        $this->plugins->onAddItem($data);
+        Events::trigger('onAddItemStore', $data);
 
         die('yes');
     }
@@ -175,9 +206,9 @@ class Admin_items extends MX_Controller
     /**
      * Get the query data
      *
-     * @return mixed
+     * @return array
      */
-    private function getQueryData()
+    private function getQueryData(): array
     {
         $data["name"] = $this->input->post("name");
         $data["description"] = $this->input->post("description");
@@ -193,7 +224,7 @@ class Admin_items extends MX_Controller
         $data["icon"] = $this->input->post("icon");
         $data["tooltip"] = 0;
 
-        if (!preg_match("/inv_.+/i", $data["icon"])) {
+        if (!$this->isValidIcon($data["icon"])) {
             $data["icon"] = "inv_misc_questionmark";
         }
 
@@ -203,9 +234,9 @@ class Admin_items extends MX_Controller
     /**
      * Get the command data
      *
-     * @return mixed
+     * @return array
      */
-    private function getCommandData()
+    private function getCommandData(): array
     {
         $data["name"] = $this->input->post("name");
         $data["description"] = $this->input->post("description");
@@ -220,7 +251,7 @@ class Admin_items extends MX_Controller
         $data["icon"] = $this->input->post("icon");
         $data["tooltip"] = 0;
 
-        if (!preg_match("/inv_.+/i", $data["icon"])) {
+        if (!$this->isValidIcon($data["icon"])) {
             $data["icon"] = "inv_misc_questionmark";
         }
 
@@ -230,7 +261,7 @@ class Admin_items extends MX_Controller
     /**
      * Get the itemdata
      *
-     * @return mixed
+     * @return array|void
      */
     private function getItemData()
     {
@@ -244,37 +275,38 @@ class Admin_items extends MX_Controller
         $data["icon"] = $this->input->post("icon");
 
         if (!is_numeric(preg_replace("/,/", "", $data["itemid"]))) {
-            die("Invalid item ID");
+            die(lang('invalid_item_id', 'store'));
         }
 
-		if ($data["itemcount"] == '' || empty($data["itemcount"]) || is_null($data["itemcount"])) {
+        if ($data["itemcount"] == '' || empty($data["itemcount"]) || is_null($data["itemcount"])) {
             $data["itemcount"] = 1;
         }
 
-		if ($data["group"] == 0) {
-            die("Group can't be empty");
+        if ($data["group"] == 0) {
+            die(lang('group_cant_be_empty', 'store'));
         }
 
         if (preg_match("/,/", $data["itemid"])) {
             $data["name"] = $this->input->post("name");
             $data["tooltip"] = 0;
             $data["quality"] = 4;
-            if (!preg_match("/inv_.+/i", $data["icon"])) {
+            if (!$this->isValidIcon($data["icon"])) {
                 $data["icon"] = "inv_misc_questionmark";
             }
         } else {
             $item_data = $this->realms->getRealm($data["realm"])->getWorld()->getItem($data["itemid"]);
 
             if (!$item_data || empty($item_data) || is_null($item_data) || $item_data == 'empty') {
-                die("Invalid item");
+                die(lang('invalid_item', 'store'));
             }
 
             $post_name = $this->input->post('name');
             $data["name"] = $post_name ? $post_name : $item_data['name'];
             $data["tooltip"] = 1;
             $data["quality"] = $item_data['Quality'];
-            if (!preg_match("/inv_.+/i", $data["icon"])) {
-                $data["icon"] = file_get_contents($this->template->page_url . "icon/get/" . $data["realm"] . "/" . $data["itemid"]);
+            if (!$this->isValidIcon($data["icon"])) {
+                $response = Services::curlrequest()->get($this->template->page_url . "icon/get/" . $data["realm"] . "/" . $data["itemid"]);
+                $data["icon"] = $response->getBody();
             }
         }
 
@@ -298,9 +330,7 @@ class Admin_items extends MX_Controller
         $item = $this->items_model->getItem($id);
 
         if (!$item) {
-            show_error("There is no item with ID " . $id, 400);
-
-            die();
+            die(lang('no_item_with_id', 'store'));
         }
 
         // Change the title
@@ -317,7 +347,7 @@ class Admin_items extends MX_Controller
         $output = $this->template->loadPage("admin_edit_item.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('<a href="' . $this->template->page_url . 'store/admin_items">Items</a> &rarr; ' . $item['name'], $output);
+        $content = $this->administrator->box('<a href="' . $this->template->page_url . 'store/admin_items">' . lang('items', 'store') . '</a> &rarr; ' . $item['name'], $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/store/js/admin_items.js");
@@ -326,9 +356,9 @@ class Admin_items extends MX_Controller
     /**
      * Save the edited details for the given item id.
      *
-     * @param bool $id
+     * @param bool|int $id
      */
-    public function save($id = false)
+    public function save(bool|int $id = false)
     {
         // Check for the permission
         requirePermission("canEditItems");
@@ -337,22 +367,48 @@ class Admin_items extends MX_Controller
             die();
         }
 
-        if ($this->input->post("query")) {
-            $data = $this->getQueryData();
-        } elseif ($this->input->post("command")) {
-            $data = $this->getCommandData();
+        $type = '';
+
+        if ($this->input->post('query')) {
+            $type = 'query';
+        } elseif ($this->input->post('command')) {
+            $type = 'command';
         } else {
-            $data = $this->getItemData();
+            $type = 'item';
         }
+
+        switch ($type) {
+            case 'query':
+                $this->setQueryValidation();
+                break;
+            case 'command':
+                $this->setCommandValidation();
+                break;
+            default:
+                $this->setItemValidation();
+                break;
+        }
+
+        $this->form_validation->set_error_delimiters('', '');
+
+        if (!$this->form_validation->run()) {
+            die(validation_errors());
+        }
+
+        $data = match ($type) {
+            'query' => $this->getQueryData(),
+            'command' => $this->getCommandData(),
+            default => $this->getItemData(),
+        };
 
         $this->items_model->edit($id, $data);
 
         $this->cache->delete('store_items.cache');
 
         // Add log
-		$this->dblogger->createLog("admin", "edit", "Edited item", ['Item' => $data['name']]);
+        $this->dblogger->createLog("admin", "edit", "Edited item", ['Item' => $data['name']]);
 
-        $this->plugins->onEditItem($id, $data);
+        Events::trigger('onEditItemStore', $id, $data);
 
         die('yes');
     }
@@ -360,40 +416,45 @@ class Admin_items extends MX_Controller
     /**
      * Save a group with the given id
      *
-     * @param bool $id
+     * @param bool|int $id
      */
-    public function saveGroup($id = false)
+    public function saveGroup(bool|int $id = false)
     {
         // Check for the permission
         requirePermission("canEditGroups");
 
         if (!$id || !is_numeric($id)) {
-            die('No ID');
+            die(lang('no_id', 'store'));
         }
 
-        $data["title"] = $this->input->post("title");
-        $data["orderNumber"] = $this->input->post("order");
+        $this->form_validation->set_rules('title', 'title', 'trim|required|min_length[2]|max_length[100]');
+        $this->form_validation->set_rules('icon', 'icon', 'trim|max_length[50]');
+        $this->form_validation->set_rules('order', 'order', 'trim|required|integer|greater_than_equal_to[0]|less_than_equal_to[9999]');
 
-        if (!$data["title"]) {
-            die('Title can\'t be empty!');
+        $this->form_validation->set_error_delimiters('', '');
+
+        if (!$this->form_validation->run()) {
+            die(validation_errors());
         }
 
-        if (!$data["orderNumber"]) {
-            die('Order number can\'t be empty!');
-        }
+        $data = [
+            'title'       => $this->input->post('title'),
+            'icon'        => $this->input->post('icon'),
+            'orderNumber' => $this->input->post('order')
+        ];
 
         $this->items_model->editGroup($id, $data);
 
         // Add log
         $this->dblogger->createLog("admin", "edit", "Edited item group", ['ID' => $id, 'Group' => $data["title"]]);
 
-        $this->plugins->onEditGroup($id);
+        Events::trigger('onEditGroupStore', $id);
 
         $this->cache->delete('store_items.cache');
         die('yes');
     }
 
-    public function delete($id = false)
+    public function delete(bool|int $id = false)
     {
         // Check for the permission
         requirePermission("canRemoveItems");
@@ -407,12 +468,12 @@ class Admin_items extends MX_Controller
         // Add log
         $this->dblogger->createLog("admin", "delete", "Deleted item", ['ID' => $id]);
 
-        $this->plugins->onDeleteItem($id);
+        Events::trigger('onDeleteItemStore', $id);
 
         $this->cache->delete('store_items');
     }
 
-    public function deleteGroup($id = false)
+    public function deleteGroup(bool|int $id = false)
     {
         requirePermission("canRemoveGroups");
 
@@ -425,8 +486,52 @@ class Admin_items extends MX_Controller
         // Add log
         $this->dblogger->createLog("admin", "delete", "Deleted item group", ['ID' => $id]);
 
-        $this->plugins->onDeleteGroup($id);
+        Events::trigger('onDeleteGroupStore', $id);
 
         $this->cache->delete('store_items');
+    }
+
+    private function isValidIcon($icon): bool
+    {
+        return preg_match('/^(inv_|ability_|achievement_|spell_|classicon_|ui_)[a-zA-Z0-9_-]+$/i', trim($icon));
+    }
+
+    private function setCommonItemValidation(): void
+    {
+        $this->form_validation->set_rules('name', 'name', 'trim|required|min_length[2]|max_length[255]');
+        $this->form_validation->set_rules('description', 'description', 'trim|max_length[5000]');
+        $this->form_validation->set_rules('realm', 'realm', 'trim|required|integer|greater_than_equal_to[1]|less_than_equal_to[999]');
+        $this->form_validation->set_rules('group', 'group', 'trim|required|integer|greater_than[0]|less_than_equal_to[999999]');
+        $this->form_validation->set_rules('vpCost', 'VP Cost', 'trim|integer|greater_than_equal_to[0]|less_than_equal_to[999999999]');
+        $this->form_validation->set_rules('dpCost', 'DP Cost', 'trim|integer|greater_than_equal_to[0]|less_than_equal_to[999999999]');
+        $this->form_validation->set_rules('icon', 'icon', 'trim|required|max_length[150]');
+    }
+
+    private function setItemValidation(): void
+    {
+        $this->setCommonItemValidation();
+
+        $this->form_validation->set_rules('itemid', 'Item ID', 'trim|required|max_length[100]|regex_match[/^[0-9,\s]+$/]');
+        $this->form_validation->set_rules('itemcount', 'Item Count', 'trim|integer|greater_than_equal_to[1]|less_than_equal_to[999999]');
+    }
+
+    private function setQueryValidation(): void
+    {
+        $this->setCommonItemValidation();
+        $this->form_validation->set_rules('quality', 'quality', 'trim|required|integer|greater_than_equal_to[0]|less_than_equal_to[7]');
+        $this->form_validation->set_rules('query_database', 'query database', 'trim|required|in_list[world,characters,auth,account]');
+        $this->form_validation->set_rules('query_need_character', 'query need character', 'trim|required|in_list[true,false]');
+        $this->form_validation->set_rules('require_character_offline', 'require character offline', 'trim|required|in_list[true,false]');
+        $this->form_validation->set_rules('query', 'query', 'trim|required|min_length[1]|max_length[10000]');
+    }
+
+    private function setCommandValidation(): void
+    {
+        $this->setCommonItemValidation();
+
+        $this->form_validation->set_rules('quality', 'quality', 'trim|required|integer|greater_than_equal_to[0]|less_than_equal_to[7]');
+        $this->form_validation->set_rules('command_need_character', 'command need character', 'trim|required|in_list[true,false]');
+        $this->form_validation->set_rules('require_character_offline', 'require character offline', 'trim|required|in_list[true,false]');
+        $this->form_validation->set_rules('command', 'command', 'trim|required|min_length[1]|max_length[5000]');
     }
 }

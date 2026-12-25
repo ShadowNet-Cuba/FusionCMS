@@ -102,6 +102,12 @@ $route['news/comments/add/(:num)'] = "news/comments/add/$1";
 // Profile
 $route['profile/(:num)'] = "profile/index/$1";
 
+// Messages
+$route['messages/page/(:any)'] = "messages/index/$1";
+$route['messages/page/(:num)/(:num)'] = "messages/index/$1/$2";
+$route['messages/read/(:num)'] = "messages/read/index/$1";
+$route['messages/create/(:num)'] = "messages/create/index/$1";
+
 // Armory
 $route['character/(:num)'] = "character/index/$1";
 $route['character/(:num)/(:any)'] = "character/index/$1/$2";
@@ -121,6 +127,10 @@ $route['admin/theme/edit'] = "admin/edittheme/index";
 
 // Vote
 $route['vote/callback/(:any)'] = "vote/callback/index/$1";
+
+// Captcha
+$route['captcha/challenge'] = 'auth/captcha/challenge';
+$route['captcha/redeem']    = 'auth/captcha/redeem';
 
 /* End of file routes.php */
 /* Location: ./application/config/routes.php */

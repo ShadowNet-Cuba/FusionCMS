@@ -1,5 +1,6 @@
 <?php
 
+use CodeIgniter\Events\Events;
 use MX\MX_Controller;
 
 /**
@@ -25,7 +26,7 @@ class Admin extends MX_Controller
     public function index()
     {
         // Change the title
-        $this->administrator->setTitle("News");
+        $this->administrator->setTitle(lang('news', 'news'));
 
         $articles = $this->news_model->getArticles(true);
 
@@ -52,7 +53,7 @@ class Admin extends MX_Controller
         $output = $this->template->loadPage("admin.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('News articles', $output);
+        $content = $this->administrator->box(lang('news_articles', 'news'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/news/js/admin.js");
@@ -63,7 +64,7 @@ class Admin extends MX_Controller
         requirePermission("canAddArticle");
 
         // Change the title
-        $this->administrator->setTitle('News - New');
+        $this->administrator->setTitle(lang('news_new', 'news'));
 
         // Prepare my data
         $data = array(
@@ -77,7 +78,7 @@ class Admin extends MX_Controller
         $output = $this->template->loadPage("admin_new.tpl", $data);
 
         // Put my view in the main box with a headline
-        $content = $this->administrator->box('Create article', $output);
+        $content = $this->administrator->box(lang('create_article', 'news'), $output);
 
         // Output my content. The method accepts the same arguments as template->view
         $this->administrator->view($content, false, "modules/news/js/admin.js");
@@ -155,7 +156,7 @@ class Admin extends MX_Controller
         // Add log
         $this->dblogger->createLog("admin", "delete", "Deleted news", ['news' => $id]);
 
-        $this->plugins->onDelete($id);
+        Events::trigger('onDeleteNews', $id);
     }
 
     public function create($id = false)
@@ -294,7 +295,7 @@ class Admin extends MX_Controller
             // Add log
             $this->dblogger->createLog("admin", "edit", "Edited a news", ['news' => $headline]);
 
-            $this->plugins->onUpdate($id, $type, $type_content, $comments, $headline, $content);
+            Events::trigger('onUpdateNews', $id, $type, $type_content, $comments, $headline, $content);
         } else {
             if ($type == 1) {
                 $type_content = json_encode($type_content);
@@ -305,9 +306,8 @@ class Admin extends MX_Controller
             // Add log
             $this->dblogger->createLog("admin", "add", "Created a news", ['news' => $headline]);
 
-            $this->plugins->onCreate($type, $type_content, $comments, $headline, $content);
+            Events::trigger('onCreateNews', $type, $type_content, $comments, $headline, $content);
         }
-
 
         $this->cache->delete('news_*.cache');
 

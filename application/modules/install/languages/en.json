@@ -1,5 +1,5 @@
-{ 
-    "next": "Next", 
+{
+    "next": "Next",
     "okay": "Okay",
     "cancel": "Cancel",
     "language": "Language",
@@ -51,6 +51,7 @@
     "google_captcha": "Google Reaptcha v2",
     "google_captcha3": "Google Reaptcha v3",
     "image_captcha": "Image Captcha",
+    "fusion_captcha": "Fusion Captcha",
     "optional": "optional",
     "enable_google_captcha": "Enable Google Captcha",
     "yes": "Yes",
@@ -73,6 +74,9 @@
     "auth_database_detail": "Enter Realmd/Logon/Auth database information.",
     "auth_config": "Auth configuration <span style='color: #f00;'>(! important)</span>",
     "auth_config_detail": "Settings related to Realmd/Logon/Auth database and account password encryption.",
+    "auto_detect_auth_config": "Auto detect from database",
+    "autodetect_fill_db_first": "Please fill all auth database fields first.",
+    "autodetect_done": "Auth configuration has been auto detected.",
     "account_encryption": "Account password encryption",
     "account_encryption_detail": "<span style='color: #f00;'>SRP6:</span> Select this for most modern emulators (with <b>salt</b> and <b>verifier</b> columns in <b>auth.accounts</b> table).<br/><span style='color: #f00;'>SPH:</span> Select this for aged emulators (with <b>sha_pass_hash</b> column in <b>auth.accounts</b> table).<br/><span style='color: #f00;'>SRP:</span> Mostly for <b>cMangos</b> and <b>vMangos</b> emulators.",
     "rbac": "RBAC",
@@ -116,7 +120,7 @@
     "modules": "Modules",
     "themes": "Themes",
     "support": "Support",
-    "copyright": "© 2023 FusionCMS. All rights reserved. ",
+    "copyright": "All rights reserved.",
     "previous_step": "Previous step",
     "next_step": "Next step",
     "step": "Step"

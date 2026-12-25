@@ -15,9 +15,25 @@ const LevelUp = {
         const realmId = $('select[id="realm"]').val();
 
         $(`[data-character]`).each(function() {
-            $(this).next().hide();
+            const nextElement = $(this).next();
+            const parentElement = $(this).parent();
+            if (nextElement.hasClass('sbHolder') || nextElement.hasClass('js-select')) {
+                nextElement.hide();
+            } else if (parentElement.hasClass('selectboxit-container')) {
+                parentElement.hide();
+            } else {
+                $(this).hide();
+            }
         });
-        $(`select[id="character_select_${realmId}"]`).next().show();
+
+        const selectedElement = $(`select[id="character_select_${realmId}"]`);
+
+        const nextSelectedElement = selectedElement.next();
+        if (nextSelectedElement.hasClass('sbHolder') || nextSelectedElement.hasClass('selectboxit-container') || nextSelectedElement.hasClass('js-select')) {
+            nextSelectedElement.show();
+        } else {
+            selectedElement.show();
+        }
 
         this.User.realm = realmId;
     },
@@ -95,7 +111,7 @@ const LevelUp = {
                 if (result.isConfirmed) {
                     // Mark as busy
                     LevelUp.busy = true;
-                    LevelUp.DisplayMessage(lang('processing', 'levelup') + '<br><img src="' + Config.image_path + 'ajax.gif" />');
+                    LevelUp.DisplayMessage(lang('processing', 'levelup') + '<br><i class=\"fa-duotone fa-spinner-third fa-spin\"></i>');
 
                     // Post the data
                     $.post(Config.URL + "levelup/submit", {

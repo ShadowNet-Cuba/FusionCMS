@@ -13,6 +13,7 @@
 // The path to the application directory.
 use App\Config\Paths;
 use App\Config\Services;
+use CodeIgniter\Exceptions\FrameworkException;
 
 if (! defined('APPPATH')) {
     /**
@@ -55,7 +56,32 @@ if (! defined('WRITEPATH')) {
     /**
      * @var Paths $paths
      */
-    define('WRITEPATH', realpath(rtrim($paths->writableDirectory, '\\/ ')) . DIRECTORY_SEPARATOR);
+    $writePath = realpath(rtrim($paths->writableDirectory, '\\/ '));
+
+    if ($writePath === false) {
+        header('HTTP/1.1 503 Service Unavailable.', true, 503);
+        echo 'The WRITEPATH is not set correctly.';
+
+        // EXIT_ERROR is not yet defined
+        exit(1);
+    }
+    define('WRITEPATH', $writePath . DIRECTORY_SEPARATOR);
+}
+
+/*
+ * ------------------------------------------------------
+ *  Load any environment-specific settings from .env file
+ * ------------------------------------------------------
+ */
+if (is_file(APPPATH . 'config/Boot/' . ENVIRONMENT . '.php')) {
+    require_once APPPATH . 'config/Boot/' . ENVIRONMENT . '.php';
+} else {
+    // @codeCoverageIgnoreStart{
+    header('HTTP/1.1 503 Service Unavailable.', true, 503);
+    echo 'The application environment is not set correctly.';
+
+    exit(EXIT_ERROR); // EXIT_ERROR
+    // @codeCoverageIgnoreEnd
 }
 
 /*
@@ -88,17 +114,45 @@ require_once SYSTEMPATH . 'Common.php';
 
 require SYSTEMPATH.'Autoloader/Autoloader.php';
 require APPPATH .'config/autoload.php';
-require APPPATH .'config/Services.php';
-
-// Use Config\Services as CodeIgniter\Services
-class_alias('App\Config\Services', 'CodeIgniter\Services');
+require_once SYSTEMPATH . 'Config/BaseService.php';
+require_once SYSTEMPATH . 'Config/Services.php';
+require_once APPPATH . 'config/Services.php';
 
 $loader = Services::autoloader();
 $loader->initialize(get_config2('autoload'));
 $loader->register();    // Register the loader with the SPL autoloader stack.
 
-// Now load Composer's if it's available
-if (file_exists(COMPOSER_PATH))
-{
-    require COMPOSER_PATH;
+/*
+ * ---------------------------------------------------------------
+ * SET EXCEPTION AND ERROR HANDLERS
+ * ---------------------------------------------------------------
+ */
+
+Services::exceptions()->initialize();
+
+/*
+ * ---------------------------------------------------------------
+ * CHECK SYSTEM FOR MISSING REQUIRED PHP EXTENSIONS
+ * ---------------------------------------------------------------
+ */
+
+// Run this check for manual installations
+if (! is_file(COMPOSER_PATH)) {
+    $missingExtensions = [];
+
+    foreach ([
+                 'intl',
+                 'json',
+                 'mbstring',
+             ] as $extension) {
+        if (! extension_loaded($extension)) {
+            $missingExtensions[] = $extension;
+        }
+    }
+
+    if ($missingExtensions !== []) {
+        throw FrameworkException::forMissingExtension(implode(', ', $missingExtensions));
+    }
+
+    unset($missingExtensions);
 }

@@ -1,5 +1,6 @@
 <?php
 
+use CodeIgniter\Events\Events;
 use MX\MX_Controller;
 
 /**
@@ -23,6 +24,7 @@ class Register extends MX_Controller
         $this->load->helper(array('form', 'url', 'security'));
         $this->load->library('form_validation');
         $this->load->library('recaptcha');
+        $this->load->library('FusionCaptcha');
 
         $this->load->helper('email_helper');
 
@@ -47,7 +49,7 @@ class Register extends MX_Controller
         //Load the form validations for if they tried to sneaky bypass our js system
         $this->form_validation->set_rules('register_username', 'username', 'trim|required|min_length[4]|max_length[24]|alpha_numeric');
         $this->form_validation->set_rules('register_email', 'email', 'trim|required|valid_email');
-        $this->form_validation->set_rules('register_password', 'password', 'trim|required|min_length[6]');
+        $this->form_validation->set_rules('register_password', 'password', 'trim|required|min_length[6]|max_length[16]');
         $this->form_validation->set_rules('register_password_confirm', 'password confirmation', 'trim|required|matches[register_password]');
 
         $this->form_validation->set_error_delimiters('<img src="' . $this->template->page_url . 'application/images/icons/exclamation.png" data-tip="', '" />');
@@ -60,6 +62,8 @@ class Register extends MX_Controller
         $captchaObj = new Captcha($use_captcha);
         $captcha = false;
         $recaptcha = '';
+
+        Events::trigger('onRegisterPageOpened');
 
         if (count($_POST)) {
             $emailAvailable = $this->email_check($this->input->post('register_email'));
@@ -78,8 +82,11 @@ class Register extends MX_Controller
                     }
                     else
                         $recaptcha = 'disabled';
-                } else if ($captcha_type == 'inbuilt') {
+                } else if ($captcha_type == 'image_captcha') {
                     $captcha = strtoupper($this->input->post('register_captcha')) == strtoupper($captchaObj->getValue());
+                } else if ($captcha_type == 'fusion_captcha') {
+                    $token = $this->input->post('cap-token');
+                    $captcha = $this->fusioncaptcha->verify_final_token($token);
                 }
             } else {
                 $captcha = true;
@@ -93,7 +100,7 @@ class Register extends MX_Controller
 
         //Check if everything went correct
         if (!$this->form_validation->run() || !$captcha || !count($_POST) || !$usernameAvailable || !$emailAvailable) {
-            $fields = array('username', 'email', 'password', 'password_confirm');
+            $fields = ['username', 'email', 'password', 'password_confirm'];
 
             $data = [
                 "username_error" => $this->usernameError,
@@ -118,12 +125,16 @@ class Register extends MX_Controller
                 }
 
                 if ($captcha_type == 'recaptcha' || $captcha_type == 'recaptcha3') {
-                    if(!$captcha && !$recaptcha == 'disabled') {
+                    if (!$captcha && !$recaptcha == 'disabled') {
                         $data['captcha_error'] = true;
                     }
-                } else if ($captcha_type == 'inbuilt') {
+                } else if ($captcha_type == 'image_captcha') {
                     if ($this->input->post('register_captcha') != $captchaObj->getValue()) {
                         $data['captcha_error'] = '<img src="' . $this->template->page_url . 'application/images/icons/exclamation.png" />';
+                    }
+                } else if ($captcha_type == 'fusion_captcha') {
+                    if(!$captcha) {
+                        $data['captcha_error'] = true;
                     }
                 }
             }
@@ -157,7 +168,7 @@ class Register extends MX_Controller
             {
                 $key = $this->activation_model->add($username, $password, $email);
 
-                $link = base_url().'register/activate/'.$key;
+                $link = base_url() . 'register/activate/'.$key;
 
                 sendMail($email, $this->config->item('server_name').': ' . lang('activate_account', 'register'), $username, lang('created_account_activate', 'register') . ' <a href="' . $link . '">' . $link . '</a>', 1);
             }
@@ -165,6 +176,8 @@ class Register extends MX_Controller
             {
                 //Register our user.
                 $this->external_account_model->createAccount($username, $password, $email);
+
+                Events::trigger('onCreateAccount', $username);
 
                 // Log in
                 $sha_pass_hash = $this->user->getAccountPassword($username, $password);
@@ -226,6 +239,8 @@ class Register extends MX_Controller
         $this->activation_model->remove($account['id'], $account['username'], $account['email']);
 
         $this->external_account_model->createAccount($account['username'], $account['password'], $account['email']);
+
+        Events::trigger('onCreateAccount', $account['username']);
 
         // Log in
         $password = $this->user->getAccountPassword($account['username'], $account['password']);
